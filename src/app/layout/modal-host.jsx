@@ -3,6 +3,7 @@ import { useLibrary } from '@/app/providers/library-context';
 import { useUI } from '@/app/providers/ui-context';
 import { createDefaultState } from '@/shared/data/defaults';
 import { parseBibTeX, parseBookmarksHTML } from '@/features/backup/utils/importers';
+import { sanitizeLibraryState } from '@/shared/utils/state-sanitizer';
 import AddResourceModal from '@/features/library/components/add-resource-modal';
 import AddCourseModal from '@/features/library/components/add-course-modal';
 import ExamDateModal from '@/features/library/components/exam-date-modal';
@@ -29,9 +30,10 @@ export default function ModalHost() {
     reader.onload = () => {
       try {
         const parsed = JSON.parse(reader.result);
-        if (parsed.courses && parsed.resources) {
-          setState({ ...createDefaultState(), ...parsed, selectedResourceId: null });
-          showToast(t('toastImported', { n: parsed.resources.length }));
+        const sanitizedState = sanitizeLibraryState(parsed, createDefaultState());
+        if (sanitizedState) {
+          setState(sanitizedState);
+          showToast(t('toastImported', { n: sanitizedState.resources.length }));
         } else {
           showToast(t('errInvalidBackup'));
         }

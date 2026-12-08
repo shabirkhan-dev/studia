@@ -1,3 +1,5 @@
+import { sanitizeUrl } from '@/shared/utils/helpers';
+
 export function getBookmarkletCode() {
   const base =
     window.location.origin && window.location.origin !== 'null'
@@ -16,7 +18,7 @@ export function parseBibTeX(raw) {
     const yearM = b.match(/year\s*=\s*[{"]?(\d{4})[}"]?/i);
     const urlM = b.match(/url\s*=\s*[{"]([^}"]+)[}"]/i);
     const doiM = b.match(/doi\s*=\s*[{"]([^}"]+)[}"]/i);
-    const url = urlM ? urlM[1].trim() : doiM ? `https://doi.org/${doiM[1].trim()}` : '';
+    const url = sanitizeUrl(urlM ? urlM[1] : doiM ? `https://doi.org/${doiM[1].trim()}` : '');
     const notes = [authorM ? `Authors: ${authorM[1].trim()}` : '', yearM ? `Year: ${yearM[1]}` : '']
       .filter(Boolean)
       .join(' · ');
@@ -38,7 +40,7 @@ export function parseBookmarksHTML(raw) {
     .filter((a) => /^https?:\/\//i.test(a.getAttribute('href')))
     .slice(0, 60)
     .map((a) => {
-      const url = a.getAttribute('href').trim();
+      const url = sanitizeUrl(a.getAttribute('href'));
       const low = url.toLowerCase();
       const type =
         low.includes('youtube.com') || low.includes('youtu.be')
@@ -55,5 +57,6 @@ export function parseBookmarksHTML(raw) {
         notes: 'Imported from browser bookmarks',
         tags: ['#bookmark'],
       };
-    });
+    })
+    .filter((entry) => entry.url);
 }

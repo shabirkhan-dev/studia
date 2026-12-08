@@ -18,4 +18,16 @@ describe('parseBibTeX', () => {
     expect(entries[0].notes).toBe('Authors: Ashish Vaswani and Noam Shazeer · Year: 2017');
     expect(entries[0].tags).toEqual(['#bibtex']);
   });
+
+  test('drops scriptable URLs instead of importing them', () => {
+    const raw = `
+      @article{evil2026attack,
+        title={Totally Normal Paper},
+        url={javascript:alert(1)}
+      }
+    `;
+    const entries = parseBibTeX(raw);
+    expect(entries).toHaveLength(1);
+    expect(entries[0].url).toBe('');
+  });
 });

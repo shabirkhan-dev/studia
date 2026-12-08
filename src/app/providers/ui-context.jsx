@@ -4,6 +4,7 @@ import { computeSM2 } from '@/features/studio/utils/sm2';
 import { idbDeleteFile } from '@/features/library/utils/file-db';
 import { getMondayOfWeek, toIsoDate } from '@/shared/utils/dates';
 import { useLibrary } from '@/app/providers/library-context';
+import { sanitizeUrl } from '@/shared/utils/helpers';
 
 const UIContext = createContext(null);
 
@@ -85,9 +86,9 @@ export function UIProvider({ children }) {
   useEffect(() => {
     try {
       const params = new URLSearchParams(window.location.search);
-      const addUrl = params.get('add_url');
+      const addUrl = sanitizeUrl(params.get('add_url') || '');
       if (addUrl) {
-        const addTitle = params.get('add_title') || addUrl.replace(/^https?:\/\//, '').slice(0, 60);
+        const addTitle = (params.get('add_title') || '').slice(0, 200) || addUrl.replace(/^https?:\/\//, '').slice(0, 60);
         const low = addUrl.toLowerCase();
         const type =
           low.includes('youtube.com') || low.includes('youtu.be')
@@ -397,7 +398,7 @@ export function UIProvider({ children }) {
           title: q.replace(/^https?:\/\//, '').slice(0, 48),
           courseId,
           type,
-          url: q,
+          url: sanitizeUrl(q),
           duration: '15m',
           pages: '',
           due: t('today'),

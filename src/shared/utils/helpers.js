@@ -33,6 +33,31 @@ export function downloadFile(filename, content, mime = 'application/json') {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+// Only http/https resource URLs may ever reach an href. Everything else
+// (javascript:, data:, vbscript:, protocol-relative, malformed) becomes ''.
+export function sanitizeUrl(url) {
+  if (typeof url !== 'string') return '';
+  try {
+    const parsed = new URL(url.trim());
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.href : '';
+  } catch (e) {
+    return '';
+  }
+}
+
+// Course covers render in <img src>, so allow bundled relative assets,
+// http(s) images, blob:, and data:image URLs — nothing executable.
+export function sanitizeCoverUrl(cover) {
+  if (typeof cover !== 'string') return '';
+  const trimmed = cover.trim();
+  if (!trimmed || trimmed.length > 2500000) return '';
+  if (/^data:image\/[\w.+-]+[;,]/i.test(trimmed)) return trimmed;
+  if (/^blob:/i.test(trimmed)) return trimmed;
+  if (/^https?:\/\//i.test(trimmed)) return sanitizeUrl(trimmed);
+  if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed) || trimmed.startsWith('//')) return '';
+  return trimmed;
+}
+
 export function getDomain(url) {
   try {
     if (url) return new URL(url).hostname.replace(/^www\./, '');

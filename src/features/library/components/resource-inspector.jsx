@@ -3,7 +3,7 @@ import { useLibrary } from '@/app/providers/library-context';
 import { useUI } from '@/app/providers/ui-context';
 import { TYPE_META } from '@/shared/data/constants';
 import { formatCitation } from '@/features/studio/utils/citations';
-import { copyText } from '@/shared/utils/helpers';
+import { copyText, sanitizeUrl } from '@/shared/utils/helpers';
 
 export default function ResourceInspector() {
   const { state, t, getCourse, courseName, updateResource } = useLibrary();
@@ -16,6 +16,7 @@ export default function ResourceInspector() {
   if (!resource) return null;
 
   const tm = TYPE_META[resource.type] || TYPE_META.link;
+  const safeUrl = sanitizeUrl(resource.url);
   const course = getCourse(resource.courseId);
   const prog = resource.progress || 0;
   const checklist = resource.checklist || [];
@@ -84,18 +85,25 @@ export default function ResourceInspector() {
             dir="ltr"
             value={resource.url || ''}
             onChange={(e) => updateResource(resource.id, { url: e.target.value })}
+            onBlur={(e) => updateResource(resource.id, { url: sanitizeUrl(e.target.value) })}
             className="w-full text-[12px] bg-transparent border-0 outline-none text-[#0386fc]"
             placeholder="https://..."
           />
         </div>
-        <a
-          href={resource.url || '#'}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-[11px] font-heading px-2 py-0.5 rounded-md bg-[#0386fc]/12 text-[#0386fc] no-underline shrink-0"
-        >
-          {t('openLink')}
-        </a>
+        {safeUrl ? (
+          <a
+            href={safeUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[11px] font-heading px-2 py-0.5 rounded-md bg-[#0386fc]/12 text-[#0386fc] no-underline shrink-0"
+          >
+            {t('openLink')}
+          </a>
+        ) : (
+          <span className="text-[11px] font-heading px-2 py-0.5 rounded-md opacity-40 shrink-0">
+            {t('openLink')}
+          </span>
+        )}
       </div>
 
       <div className="popover-row flex-col items-stretch gap-1.5">

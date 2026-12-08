@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useLibrary } from '@/app/providers/library-context';
 import { useUI } from '@/app/providers/ui-context';
 import { idbPutFile } from '@/features/library/utils/file-db';
-import { detectTypeFromUrl } from '@/shared/utils/helpers';
+import { detectTypeFromUrl, sanitizeUrl } from '@/shared/utils/helpers';
 
 export default function AddResourceModal({ defaultCourseId = 'cs301' }) {
   const { state, setState, t, courseName } = useLibrary();
@@ -60,7 +60,7 @@ export default function AddResourceModal({ defaultCourseId = 'cs301' }) {
       title: title.trim(),
       courseId,
       type,
-      url: url.trim(),
+      url: sanitizeUrl(url),
       duration: duration.trim(),
       pages: fileObj ? `${Math.max(1, Math.round(fileObj.size / 1024))} KB` : '',
       due: due.trim(),

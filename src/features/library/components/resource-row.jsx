@@ -2,7 +2,7 @@ import React, { useRef } from 'react';
 import { useLibrary } from '@/app/providers/library-context';
 import { useUI } from '@/app/providers/ui-context';
 import { TYPE_META } from '@/shared/data/constants';
-import { getDomain } from '@/shared/utils/helpers';
+import { getDomain, sanitizeUrl } from '@/shared/utils/helpers';
 
 export default function ResourceRow({ resource: r, showCourseBadge, isKbdActive }) {
   const { t, getCourse, cycleFlag } = useLibrary();
@@ -12,7 +12,8 @@ export default function ResourceRow({ resource: r, showCourseBadge, isKbdActive 
   const tm = TYPE_META[r.type] || TYPE_META.link;
   const c = getCourse(r.courseId);
   const flagColor = r.flag === 'red' ? '#f23843' : r.flag === 'orange' ? '#f59e0b' : null;
-  const domain = getDomain(r.url);
+  const safeUrl = sanitizeUrl(r.url);
+  const domain = getDomain(safeUrl);
   const prog = r.progress || 0;
 
   const isBlueDue = r.dueStyle === 'blue';
@@ -77,7 +78,7 @@ export default function ResourceRow({ resource: r, showCourseBadge, isKbdActive 
             )}
             {domain && (
               <a
-                href={r.url}
+                href={safeUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 dir="ltr"

@@ -3,7 +3,7 @@ import { useLibrary } from '@/app/providers/library-context';
 import { useUI } from '@/app/providers/ui-context';
 import { idbGetFile } from '@/features/library/utils/file-db';
 import { formatCitation } from '@/features/studio/utils/citations';
-import { copyText } from '@/shared/utils/helpers';
+import { copyText, sanitizeUrl } from '@/shared/utils/helpers';
 
 export default function StudyReaderPane() {
   const { state, isRtl, t, getCourse, courseName, updateResource } = useLibrary();
@@ -106,6 +106,7 @@ export default function StudyReaderPane() {
   }
 
   const c = getCourse(resource.courseId);
+  const safeUrl = sanitizeUrl(resource.url);
   const prog = resource.progress || 0;
   const clockStr = `${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`;
 
@@ -155,9 +156,9 @@ export default function StudyReaderPane() {
               >
                 {running ? t('pauseSession') : t('startSession')}
               </button>
-              {resource.url && (
+              {safeUrl && (
                 <a
-                  href={resource.url}
+                  href={safeUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="toolbar-pill h-[28px] text-[11.5px] no-underline"

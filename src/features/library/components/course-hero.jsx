@@ -1,7 +1,7 @@
 import React from 'react';
 import { useLibrary } from '@/app/providers/library-context';
 import { useUI } from '@/app/providers/ui-context';
-import { downloadFile } from '@/shared/utils/helpers';
+import { downloadFile, sanitizeUrl } from '@/shared/utils/helpers';
 import { formatExamCountdown } from '@/shared/utils/dates';
 
 export default function CourseHero({ course, totalCourseCount, masteryPct }) {
@@ -13,10 +13,10 @@ export default function CourseHero({ course, totalCourseCount, masteryPct }) {
     const md =
       `# ${course.code} — ${course.name}\n\n` +
       curItems
-        .map(
-          (r) =>
-            `- [${r.mastered ? 'x' : ' '}] **${r.title}** (${r.type.toUpperCase()})${r.url ? ` — ${r.url}` : ''}${r.notes ? `\n  > ${r.notes}` : ''}`
-        )
+        .map((r) => {
+          const safeUrl = sanitizeUrl(r.url);
+          return `- [${r.mastered ? 'x' : ' '}] **${r.title}** (${r.type.toUpperCase()})${safeUrl ? ` — ${safeUrl}` : ''}${r.notes ? `\n  > ${r.notes}` : ''}`;
+        })
         .join('\n');
     downloadFile(`${course.code.toLowerCase().replace(/\s+/g, '_')}_resources.md`, md, 'text/markdown');
     showToast(t('toastExported', { code: course.code }));

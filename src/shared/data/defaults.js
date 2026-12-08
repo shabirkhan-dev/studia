@@ -2,6 +2,7 @@ import coverMesa from '@/shared/assets/cover-mesa.jpg';
 import coverDunes from '@/shared/assets/cover-dunes.jpg';
 import { STORAGE_KEY } from '@/shared/data/constants';
 import { getMondayOfWeek, toIsoDate, formatSessionDateLabel } from '@/shared/utils/dates';
+import { sanitizeLibraryState } from '@/shared/utils/state-sanitizer';
 
 export const COVER_MESA = coverMesa;
 export const COVER_DUNES = coverDunes;
@@ -144,12 +145,7 @@ export function loadInitialState() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      return {
-        ...createDefaultState(),
-        ...parsed,
-        terms: Array.isArray(parsed.terms) && parsed.terms.length ? parsed.terms : ['Fall 2026', 'Spring 2027'],
-        selectedResourceId: null,
-      };
+      return sanitizeLibraryState(parsed, createDefaultState()) || createDefaultState();
     }
   } catch (e) {}
   return createDefaultState();

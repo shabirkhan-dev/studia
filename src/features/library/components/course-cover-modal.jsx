@@ -2,6 +2,7 @@ import React from 'react';
 import { useLibrary } from '@/app/providers/library-context';
 import { useUI } from '@/app/providers/ui-context';
 import { COVER_MESA, COVER_DUNES } from '@/shared/data/defaults';
+import { sanitizeCoverUrl } from '@/shared/utils/helpers';
 
 function compressImageToDataUrl(file, maxWidth = 1200, quality = 0.82) {
   return new Promise((resolve) => {
@@ -41,7 +42,7 @@ export default function CourseCoverModal({ courseId }) {
     const f = e.target.files?.[0];
     if (!f) return;
     const compressed = await compressImageToDataUrl(f);
-    updateCourse(course.id, { cover: compressed });
+    updateCourse(course.id, { cover: sanitizeCoverUrl(compressed) || COVER_MESA });
     closeModal();
     showToast(t('toastCoverApplied'));
   };

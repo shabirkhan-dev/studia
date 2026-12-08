@@ -239,17 +239,69 @@
 
     /* Schedule Grid */
     .cal-grid-scroll { flex: 1; overflow-y: auto; overflow-x: auto; position: relative; }
+    .cal-head {
+      display: flex; align-items: center; position: sticky; top: 0; z-index: 40;
+      padding-bottom: 6px; background: var(--canvas-bg); border-bottom: 1px solid var(--divider);
+    }
     .time-gutter { width: 56px; min-width: 56px; flex-shrink: 0; }
+    .cal-body-gutter { position: sticky; inset-inline-start: 0; z-index: 25; background: var(--canvas-bg); }
     .day-col { flex: 1; min-width: 120px; position: relative; border-inline-start: 1px solid var(--grid-line); }
     .hour-row { height: var(--hour-height); border-bottom: 1px solid var(--grid-line); position: relative; }
 
     .cal-event {
       position: absolute; inset-inline-start: 3px; inset-inline-end: 4px; border-radius: 8px;
       padding: 5px 8px; padding-inline-start: 10px; font-size: 11.5px; line-height: 1.3;
-      overflow: hidden; cursor: pointer; transition: filter 0.12s ease, transform 0.12s ease; z-index: 10;
+      overflow: hidden; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+      transition: filter 0.12s ease, transform 0.12s ease; z-index: 10;
     }
     .cal-event:hover { filter: brightness(0.96); transform: translateY(-0.5px); z-index: 15; }
+    .cal-event:focus-visible { outline: 2px solid rgba(3, 134, 252, 0.55); outline-offset: 1px; }
+    .cal-event.is-dragging {
+      cursor: grabbing; z-index: 35; opacity: 0.96; transform: scale(1.02); transition: none;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22), 0 2px 6px rgba(0, 0, 0, 0.14);
+    }
     .cal-event-bar { position: absolute; inset-inline-start: 3.5px; top: 4px; bottom: 4px; width: 2.8px; border-radius: 9999px; }
+    .cal-event-grip {
+      display: inline-flex; align-items: center; justify-content: center; flex: none;
+      width: 20px; height: 20px; margin-inline-start: 2px; border-radius: 6px; cursor: grab;
+      touch-action: none; opacity: 0; transition: opacity 0.12s ease, background 0.12s ease;
+    }
+    .cal-event:hover .cal-event-grip, .cal-event:focus-visible .cal-event-grip, .cal-event:focus-within .cal-event-grip { opacity: 1; }
+    .cal-event-grip:hover { background: rgba(0, 0, 0, 0.08); }
+    body.dark .cal-event-grip:hover { background: rgba(255, 255, 255, 0.12); }
+    .cal-event-grip-dots {
+      width: 10px; height: 14px; pointer-events: none;
+      background-image: radial-gradient(circle, currentColor 1.4px, transparent 1.5px);
+      background-size: 5px 5px; background-position: center;
+    }
+    .cal-event-edge {
+      position: absolute; left: 0; right: 0; height: 10px; z-index: 5; cursor: ns-resize;
+      display: flex; align-items: center; justify-content: center; touch-action: none;
+    }
+    .cal-event-edge-top { top: 0; }
+    .cal-event-edge-bottom { bottom: 0; }
+    .cal-event-edge-pill {
+      width: 26px; height: 4px; border-radius: 999px; background: currentColor; opacity: 0;
+      transition: opacity 0.12s ease; pointer-events: none;
+    }
+    .cal-event:hover .cal-event-edge-pill, .cal-event:focus-visible .cal-event-edge-pill { opacity: 0.55; }
+    .cal-create-preview {
+      position: absolute; inset-inline-start: 3px; inset-inline-end: 4px; border-radius: 8px; z-index: 9;
+      border: 1.5px dashed var(--accent-blue); background: rgba(3, 134, 252, 0.14); pointer-events: none;
+    }
+    .cal-now-line { position: absolute; left: 0; right: 0; height: 2px; background: var(--accent-red); z-index: 18; pointer-events: none; }
+    .cal-now-dot { position: absolute; inset-inline-start: -1px; top: 50%; width: 9px; height: 9px; border-radius: 50%; background: var(--accent-red); transform: translateY(-50%); }
+    /* Touch-first: the block body must scroll the grid, so touch drags use
+       the grip/edges (touch-action: none) and the grip stays visible. */
+    @media (hover: none) {
+      .cal-event { touch-action: pan-y; }
+      .cal-event-grip { touch-action: none; opacity: 0.75; width: 28px; height: 28px; }
+      .cal-event-edge { touch-action: none; height: 18px; }
+      .cal-event-edge-pill { opacity: 0.45; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .cal-event, .cal-event:hover, .cal-event.is-dragging { transition: none; transform: none; }
+    }
 
     .ev-pink { background: #fec3bb; color: #c73234; } .ev-pink .cal-event-bar { background: #f05455; }
     .ev-orange { background: #f9d4b9; color: #c66214; } .ev-orange .cal-event-bar { background: #f18932; }
@@ -528,6 +580,7 @@
     /* ---- Mobile: card radius + schedule columns ---- */
     @media (max-width: 820px) {
       .surface-card { border-radius: 20px; }
+      .cal-grid-scroll { scroll-snap-type: x proximity; }
       .day-col, .day-head { min-width: calc((100vw - 62px) / 3); scroll-snap-align: start; }
     }
 

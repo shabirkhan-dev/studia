@@ -139,6 +139,7 @@ export default function ModalHost() {
             weekKey={activeModal.payload?.weekKey}
             defaultDayIdx={activeModal.payload?.defaultDayIdx}
             defaultStart={activeModal.payload?.defaultStart}
+            defaultEnd={activeModal.payload?.defaultEnd}
           />
         );
       case 'backup':

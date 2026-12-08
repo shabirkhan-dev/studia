@@ -16,7 +16,7 @@ const COLOR_MAP = {
   '#10b981': 'green',
 };
 
-export default function StudyBlockModal({ block, weekKey, defaultDayIdx = 0, defaultStart = 9 }) {
+export default function StudyBlockModal({ block, weekKey, defaultDayIdx = 0, defaultStart = 9, defaultEnd }) {
   const { state, setState, t, courseName } = useLibrary();
   const { closeModal, showToast } = useUI();
 
@@ -25,7 +25,9 @@ export default function StudyBlockModal({ block, weekKey, defaultDayIdx = 0, def
   const [courseId, setCourseId] = useState(block?.courseId || state.courses[0]?.id || '');
   const [dayIdx, setDayIdx] = useState(block ? block.dayIdx : defaultDayIdx);
   const [start, setStart] = useState(block ? block.start : defaultStart);
-  const [end, setEnd] = useState(block ? block.end : Math.min(19, defaultStart + 1));
+  const [end, setEnd] = useState(
+    block ? block.end : Math.max(defaultStart + 0.5, Math.min(19, defaultEnd ?? defaultStart + 1))
+  );
 
   const dayLabels = [t('dayMon'), t('dayTue'), t('dayWed'), t('dayThu'), t('dayFri')];
 

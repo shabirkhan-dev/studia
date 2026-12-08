@@ -257,13 +257,27 @@
     .cal-event:hover { filter: brightness(0.96); transform: translateY(-0.5px); z-index: 15; }
     .cal-event:focus-visible { outline: 2px solid rgba(3, 134, 252, 0.55); outline-offset: 1px; }
     .cal-event.is-dragging {
-      cursor: grabbing; z-index: 35; opacity: 0.96; transform: scale(1.02); transition: none;
+      cursor: grabbing; z-index: 35; opacity: 0.97; transition: none;
       box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22), 0 2px 6px rgba(0, 0, 0, 0.14);
+    }
+    /* While dragging, programmatic auto-scroll must be instant and unsnapped:
+       smooth scrolling queues animations that fight the pointer math. */
+    .cal-grid-scroll.is-dragging-grid { scroll-behavior: auto; scroll-snap-type: none; }
+    .today-badge {
+      display: inline-flex; align-items: center; justify-content: center; flex: none;
+      width: 21px; height: 21px; border-radius: 9999px; background: #f23843; color: #ffffff;
+      font-size: 11px; line-height: 1;
+    }
+    .cal-event-text { padding-inline-end: 26px; }
+    .cal-move-ghost {
+      position: absolute; inset-inline-start: 3px; inset-inline-end: 4px; border-radius: 8px; z-index: 8;
+      border: 1.5px dashed var(--accent-blue); background: rgba(3, 134, 252, 0.10); pointer-events: none;
     }
     .cal-event-bar { position: absolute; inset-inline-start: 3.5px; top: 4px; bottom: 4px; width: 2.8px; border-radius: 9999px; }
     .cal-event-grip {
-      display: inline-flex; align-items: center; justify-content: center; flex: none;
-      width: 20px; height: 20px; margin-inline-start: 2px; border-radius: 6px; cursor: grab;
+      position: absolute; inset-inline-end: 4px; top: 4px; z-index: 6;
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 20px; height: 20px; border-radius: 6px; cursor: grab;
       touch-action: none; opacity: 0; transition: opacity 0.12s ease, background 0.12s ease;
     }
     .cal-event:hover .cal-event-grip, .cal-event:focus-visible .cal-event-grip, .cal-event:focus-within .cal-event-grip { opacity: 1; }
@@ -278,13 +292,15 @@
       position: absolute; left: 0; right: 0; height: 10px; z-index: 5; cursor: ns-resize;
       display: flex; align-items: center; justify-content: center; touch-action: none;
     }
-    .cal-event-edge-top { top: 0; }
-    .cal-event-edge-bottom { bottom: 0; }
+    .cal-event-edge-top { top: 0; align-items: flex-start; padding-top: 3px; }
+    .cal-event-edge-bottom { bottom: 0; align-items: flex-end; padding-bottom: 3px; }
     .cal-event-edge-pill {
       width: 26px; height: 4px; border-radius: 999px; background: currentColor; opacity: 0;
       transition: opacity 0.12s ease; pointer-events: none;
     }
     .cal-event:hover .cal-event-edge-pill, .cal-event:focus-visible .cal-event-edge-pill { opacity: 0.55; }
+    .cal-event.is-dragging .cal-event-edge-pill { opacity: 0.75; }
+    .cal-event.is-dragging .cal-event-grip { opacity: 1; }
     .cal-create-preview {
       position: absolute; inset-inline-start: 3px; inset-inline-end: 4px; border-radius: 8px; z-index: 9;
       border: 1.5px dashed var(--accent-blue); background: rgba(3, 134, 252, 0.14); pointer-events: none;
@@ -295,9 +311,10 @@
        the grip/edges (touch-action: none) and the grip stays visible. */
     @media (hover: none) {
       .cal-event { touch-action: pan-y; }
-      .cal-event-grip { touch-action: none; opacity: 0.75; width: 28px; height: 28px; }
+      .cal-event-grip { touch-action: none; opacity: 0.85; width: 28px; height: 28px; background: rgba(255, 255, 255, 0.35); }
+      body.dark .cal-event-grip { background: rgba(255, 255, 255, 0.14); }
       .cal-event-edge { touch-action: none; height: 18px; }
-      .cal-event-edge-pill { opacity: 0.45; }
+      .cal-event-edge-pill { opacity: 0.4; }
     }
     @media (prefers-reduced-motion: reduce) {
       .cal-event, .cal-event:hover, .cal-event.is-dragging { transition: none; transform: none; }

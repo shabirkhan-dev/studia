@@ -24,15 +24,17 @@ import {
 // tap. Below this, the press opens the editor (existing click behaviour).
 const DRAG_ACTIVATION_DISTANCE_PX = 6;
 // Distance from a scroll-container edge that triggers edge auto-scrolling
-// while dragging, and how far each pointermove scrolls.
+// while dragging, and how far each animation frame scrolls.
 const AUTO_SCROLL_EDGE_PX = 56;
-const AUTO_SCROLL_STEP_PX = 18;
+const AUTO_SCROLL_STEP_PX = 14;
 
 export default function ScheduleView() {
   const { state, setState, t, isRtl } = useLibrary();
   const { openModal, showToast } = useUI();
   const [weekOffset, setWeekOffset] = useState(0);
   const [dragPreview, setDragPreview] = useState(null);
+  const [moveGhost, setMoveGhost] = useState(null);
+  const [isDragActive, setIsDragActive] = useState(false);
   const [createPreview, setCreatePreview] = useState(null);
   const [nowHour, setNowHour] = useState(() =>
     currentHourWithinCalendar(new Date()),
@@ -108,9 +110,12 @@ export default function ScheduleView() {
     };
   }
 
-  function autoScroll(clientX, clientY) {
+  // One instant auto-scroll step; returns true when the grid actually moved.
+  // Direct assignment (not scrollBy) so no smooth-scroll animation queue can
+  // lag behind the pointer and make the snapped slot oscillate.
+  function autoScrollStep(clientX, clientY) {
     const scroller = scrollRef.current;
-    if (!scroller) return;
+    if (!scroller) return false;
     const rect = scroller.getBoundingClientRect();
     let deltaX = 0;
     let deltaY = 0;
@@ -122,8 +127,33 @@ export default function ScheduleView() {
       deltaX = (isRtl ? -1 : 1) * AUTO_SCROLL_STEP_PX;
     if (clientX < rect.left + AUTO_SCROLL_EDGE_PX)
       deltaX = (isRtl ? 1 : -1) * AUTO_SCROLL_STEP_PX;
-    if (deltaX !== 0 || deltaY !== 0)
-      scroller.scrollBy({ left: deltaX, top: deltaY });
+    if (deltaX === 0 && deltaY === 0) return false;
+    scroller.scrollLeft += deltaX;
+    scroller.scrollTop += deltaY;
+    return true;
+  }
+
+  // Steady edge auto-scroll on rAF (independent of pointermove rate), so a
+  // finger held still at the edge keeps scrolling at a constant speed. The
+  // grid has scroll-behavior/snap disabled while dragging, so each step is
+  // exact. `applyAtPointer` recomputes the snapped slot after a step.
+  function startAutoScrollLoop(drag, applyAtPointer) {
+    stopAutoScrollLoop(drag);
+    const tick = () => {
+      // Refs detach on unmount; end the loop instead of spinning forever.
+      if (!scrollRef.current || !daysRef.current) {
+        drag.autoScrollFrame = null;
+        return;
+      }
+      if (autoScrollStep(drag.lastX, drag.lastY)) applyAtPointer(drag.lastX, drag.lastY);
+      drag.autoScrollFrame = requestAnimationFrame(tick);
+    };
+    drag.autoScrollFrame = requestAnimationFrame(tick);
+  }
+
+  function stopAutoScrollLoop(drag) {
+    if (drag?.autoScrollFrame != null) cancelAnimationFrame(drag.autoScrollFrame);
+    if (drag) drag.autoScrollFrame = null;
   }
 
   function commitBlockChange(original, next) {
@@ -196,9 +226,66 @@ export default function ScheduleView() {
       original: block,
       startX: event.clientX,
       startY: event.clientY,
+      lastX: event.clientX,
+      lastY: event.clientY,
       grabHourOffset: anchorSlot.hour - block.start,
+      // For moves, the dragged node itself follows the pointer via a direct
+      // DOM transform (compositor-smooth, no re-render). It never leaves its
+      // original column in the React tree, so it cannot remount/flicker when
+      // crossing days; a ghost outline shows the snapped target slot instead.
+      element:
+        mode === 'move'
+          ? event.currentTarget.closest?.('[data-block-id]') || event.currentTarget
+          : null,
+      ghost: null,
       activated: false,
       next: block,
+      autoScrollFrame: null,
+    };
+
+    const applyAtPointer = (clientX, clientY) => {
+      drag.lastX = clientX;
+      drag.lastY = clientY;
+      const slot = slotFromClient(clientX, clientY);
+      if (!slot) return;
+
+      if (mode === 'move') {
+        if (drag.element) {
+          drag.element.style.transform = `translate3d(${clientX - drag.startX}px, ${clientY - drag.startY}px, 0)`;
+        }
+        drag.next = moveBlock(drag.original, {
+          dayIdx: slot.dayIdx,
+          start: slot.hour - drag.grabHourOffset,
+        });
+        const ghost = {
+          id: drag.next.id,
+          dayIdx: drag.next.dayIdx,
+          start: drag.next.start,
+          end: drag.next.end,
+        };
+        if (!drag.ghost || hasSlotChanged(drag.ghost, ghost)) {
+          drag.ghost = ghost;
+          setMoveGhost(ghost);
+        }
+        return;
+      }
+
+      const next =
+        mode === 'start'
+          ? { ...resizeBlock(drag.original, 'start', slot.hour), dayIdx: drag.original.dayIdx }
+          : {
+              ...resizeBlock(drag.original, 'end', slot.hour + TIME_SNAP_HOURS),
+              dayIdx: drag.original.dayIdx,
+            };
+      drag.next = next;
+      if (hasSlotChanged(drag.original, next)) {
+        setDragPreview({
+          id: next.id,
+          dayIdx: next.dayIdx,
+          start: next.start,
+          end: next.end,
+        });
+      }
     };
 
     beginWindowDrag(
@@ -209,39 +296,21 @@ export default function ScheduleView() {
           moveEvent.clientY - drag.startY,
         );
         if (!drag.activated && travelled < DRAG_ACTIVATION_DISTANCE_PX) return;
-        drag.activated = true;
-        autoScroll(moveEvent.clientX, moveEvent.clientY);
-        const slot = slotFromClient(moveEvent.clientX, moveEvent.clientY);
-        if (!slot) return;
-
-        let next;
-        if (mode === 'move') {
-          next = moveBlock(drag.original, {
-            dayIdx: slot.dayIdx,
-            start: slot.hour - drag.grabHourOffset,
-          });
-        } else if (mode === 'start') {
-          next = {
-            ...resizeBlock(drag.original, 'start', slot.hour),
-            dayIdx: drag.original.dayIdx,
-          };
-        } else {
-          next = {
-            ...resizeBlock(drag.original, 'end', slot.hour + TIME_SNAP_HOURS),
-            dayIdx: drag.original.dayIdx,
-          };
+        if (!drag.activated) {
+          drag.activated = true;
+          setIsDragActive(true);
+          // Kill the CSS transform transition immediately so the node tracks
+          // the finger 1:1 instead of trailing it.
+          drag.element?.classList.add('is-dragging');
+          startAutoScrollLoop(drag, applyAtPointer);
         }
-        drag.next = next;
-        if (hasSlotChanged(drag.original, next)) {
-          setDragPreview({
-            id: next.id,
-            dayIdx: next.dayIdx,
-            start: next.start,
-            end: next.end,
-          });
-        }
+        applyAtPointer(moveEvent.clientX, moveEvent.clientY);
       },
       (endEvent) => {
+        stopAutoScrollLoop(drag);
+        setIsDragActive(false);
+        if (drag.element) drag.element.style.transform = '';
+        setMoveGhost(null);
         setDragPreview(null);
         if (!drag.activated || endEvent.type === 'pointercancel') return;
         suppressClickRef.current = true;
@@ -265,8 +334,20 @@ export default function ScheduleView() {
       pointerId: event.pointerId,
       startX: event.clientX,
       startY: event.clientY,
+      lastX: event.clientX,
+      lastY: event.clientY,
       activated: false,
       range: null,
+      autoScrollFrame: null,
+    };
+
+    const applyAtPointer = (clientX, clientY) => {
+      drag.lastX = clientX;
+      drag.lastY = clientY;
+      const slot = slotFromClient(clientX, clientY);
+      if (!slot) return;
+      drag.range = normalizeRange(anchorSlot.hour, slot.hour);
+      setCreatePreview({ dayIdx, ...drag.range });
     };
 
     beginWindowDrag(
@@ -277,14 +358,16 @@ export default function ScheduleView() {
           moveEvent.clientY - drag.startY,
         );
         if (!drag.activated && travelled < DRAG_ACTIVATION_DISTANCE_PX) return;
-        drag.activated = true;
-        autoScroll(moveEvent.clientX, moveEvent.clientY);
-        const slot = slotFromClient(moveEvent.clientX, moveEvent.clientY);
-        if (!slot) return;
-        drag.range = normalizeRange(anchorSlot.hour, slot.hour);
-        setCreatePreview({ dayIdx, ...drag.range });
+        if (!drag.activated) {
+          drag.activated = true;
+          setIsDragActive(true);
+          startAutoScrollLoop(drag, applyAtPointer);
+        }
+        applyAtPointer(moveEvent.clientX, moveEvent.clientY);
       },
       (endEvent) => {
+        stopAutoScrollLoop(drag);
+        setIsDragActive(false);
         setCreatePreview(null);
         if (!drag.activated || endEvent.type === 'pointercancel' || !drag.range)
           return;
@@ -406,7 +489,10 @@ export default function ScheduleView() {
         </div>
       </div>
 
-      <div ref={scrollRef} className="cal-grid-scroll scroll-smooth-area">
+      <div
+        ref={scrollRef}
+        className={`cal-grid-scroll scroll-smooth-area${isDragActive ? ' is-dragging-grid' : ''}`}
+      >
         <div className="cal-head">
           <div
             className="time-gutter ps-3 text-[10px] font-heading"
@@ -425,9 +511,7 @@ export default function ScheduleView() {
                   {d.name}
                 </span>
                 {d.today ? (
-                  <bdi className="num w-[21px] h-[21px] rounded-full bg-[#f23843] text-white text-[11px] font-heading flex items-center justify-center">
-                    {d.num}
-                  </bdi>
+                  <bdi className="num today-badge font-heading">{d.num}</bdi>
                 ) : (
                   <bdi className="num" style={{ color: 'var(--text-muted)' }}>
                     {d.num}
@@ -483,6 +567,16 @@ export default function ScheduleView() {
                     <span className="cal-now-dot" />
                   </div>
                 )}
+                {moveGhost && moveGhost.dayIdx === dIdx && (
+                  <div
+                    className="cal-move-ghost"
+                    style={{
+                      top: `${(moveGhost.start - CALENDAR_START_HOUR) * HOUR_HEIGHT_PX}px`,
+                      height: `${Math.max(26, (moveGhost.end - moveGhost.start) * HOUR_HEIGHT_PX - 2)}px`,
+                    }}
+                    aria-hidden="true"
+                  />
+                )}
                 {createPreview && createPreview.dayIdx === dIdx && (
                   <div
                     className="cal-create-preview"
@@ -506,7 +600,7 @@ export default function ScheduleView() {
                         block={ev}
                         lane={lane.lane}
                         laneCount={lane.laneCount}
-                        isDragging={dragPreview?.id === ev.id}
+                        isDragging={dragPreview?.id === ev.id || moveGhost?.id === ev.id}
                         dragHint={t('tipDragBlock')}
                         resizeStartLabel={t('resizeBlockStart')}
                         resizeEndLabel={t('resizeBlockEnd')}

@@ -1,0 +1,59 @@
+export function getBookmarkletCode() {
+  const base =
+    window.location.origin && window.location.origin !== 'null'
+      ? window.location.origin + window.location.pathname
+      : 'https://your-studia-host.github.io/studia/';
+  return `javascript:(function(){window.open('${base}?add_url='+encodeURIComponent(location.href)+'&add_title='+encodeURIComponent(document.title),'_blank');})();`;
+}
+
+export function parseBibTeX(raw) {
+  const entries = [];
+  const blocks = raw.split(/@[a-zA-Z]+\s*\{/g).slice(1);
+  blocks.forEach((b) => {
+    const titleM = b.match(/title\s*=\s*[{"]([^}"]+)[}"]/i);
+    if (!titleM) return;
+    const authorM = b.match(/author\s*=\s*[{"]([^}"]+)[}"]/i);
+    const yearM = b.match(/year\s*=\s*[{"]?(\d{4})[}"]?/i);
+    const urlM = b.match(/url\s*=\s*[{"]([^}"]+)[}"]/i);
+    const doiM = b.match(/doi\s*=\s*[{"]([^}"]+)[}"]/i);
+    const url = urlM ? urlM[1].trim() : doiM ? `https://doi.org/${doiM[1].trim()}` : '';
+    const notes = [authorM ? `Authors: ${authorM[1].trim()}` : '', yearM ? `Year: ${yearM[1]}` : '']
+      .filter(Boolean)
+      .join(' · ');
+    entries.push({
+      title: titleM[1].replace(/[{}]/g, '').trim(),
+      url,
+      type: 'pdf',
+      notes,
+      tags: ['#bibtex'],
+    });
+  });
+  return entries;
+}
+
+export function parseBookmarksHTML(raw) {
+  const doc = new DOMParser().parseFromString(raw, 'text/html');
+  const links = [...doc.querySelectorAll('a[href]')];
+  return links
+    .filter((a) => /^https?:\/\//i.test(a.getAttribute('href')))
+    .slice(0, 60)
+    .map((a) => {
+      const url = a.getAttribute('href').trim();
+      const low = url.toLowerCase();
+      const type =
+        low.includes('youtube.com') || low.includes('youtu.be')
+          ? 'video'
+          : low.includes('github.com') || low.includes('gitlab.com')
+            ? 'code'
+            : low.includes('.pdf') || low.includes('arxiv.org')
+              ? 'pdf'
+              : 'link';
+      return {
+        title: (a.textContent || url).trim().slice(0, 90),
+        url,
+        type,
+        notes: 'Imported from browser bookmarks',
+        tags: ['#bookmark'],
+      };
+    });
+}

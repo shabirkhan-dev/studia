@@ -6,7 +6,7 @@ import { computeStudyStreak } from '@/shared/utils/dates';
 import WorkspaceControls from '@/app/layout/workspace-controls';
 
 export default function TopToolbar() {
-  const { state, setState, isUr, t, courseName } = useLibrary();
+  const { state, setState, t, courseName } = useLibrary();
   const { isMobile, switchView, navBack, navForward, toggleMenu, openModal, showToast } = useUI();
 
   const curLangObj = LANG_OPTIONS.find((l) => l.code === state.lang) || LANG_OPTIONS[0];
@@ -32,10 +32,10 @@ export default function TopToolbar() {
       <div className="flex items-center gap-1.5 min-w-0">
         {!isMobile && <WorkspaceControls />}
 
-        <button id="btn-nav-back" type="button" onClick={navBack} className="icon-btn hide-sm" title="Back">
+        <button id="btn-nav-back" type="button" onClick={navBack} className="icon-btn hide-sm" title={t('tipBack')}>
           <i className="hgi hgi-stroke hgi-arrow-left-01 ico-md rtl-flip" />
         </button>
-        <button id="btn-nav-fwd" type="button" onClick={navForward} className="icon-btn hide-sm" title="Forward">
+        <button id="btn-nav-fwd" type="button" onClick={navForward} className="icon-btn hide-sm" title={t('tipForward')}>
           <i className="hgi hgi-stroke hgi-arrow-right-01 ico-md rtl-flip" />
         </button>
 
@@ -44,7 +44,7 @@ export default function TopToolbar() {
           type="button"
           onClick={() => setState((prev) => ({ ...prev, sidebarCollapsed: !prev.sidebarCollapsed }))}
           className="icon-btn mx-0.5"
-          title="Toggle sidebar"
+          title={t('tipToggleSidebar')}
         >
           <i className="hgi hgi-stroke hgi-sidebar-left ico-md rtl-flip" />
         </button>
@@ -80,15 +80,11 @@ export default function TopToolbar() {
           onClick={() => {
             switchView('analytics');
             showToast(
-              isUr
-                ? `مسلسل ${streakDays} دن کا مطالعہ!`
-                : streakDays > 0
-                  ? `${streakDays}-day study streak — keep going!`
-                  : 'Log a study session to start your streak!'
+              streakDays > 0 ? t('toastStreak', { n: streakDays }) : t('toastNoStreak')
             );
           }}
           className="toolbar-pill hide-sm"
-          title="Current study streak"
+          title={t('tipStreak')}
         >
           <i className="hgi hgi-stroke hgi-fire ico-sm text-[#f97316]" />
           <bdi id="streak-count" className="num">
@@ -104,7 +100,7 @@ export default function TopToolbar() {
             toggleMenu('lang', e.currentTarget.getBoundingClientRect());
           }}
           className="toolbar-pill"
-          title="Switch English / Urdu (RTL)"
+          title={t('tipLanguage')}
         >
           <i className="hgi hgi-stroke hgi-language-skill ico-sm opacity-75" />
           <span id="lang-label">{curLangObj.short}</span>

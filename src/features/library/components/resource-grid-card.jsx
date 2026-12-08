@@ -4,7 +4,7 @@ import { useUI } from '@/app/providers/ui-context';
 import { TYPE_META } from '@/shared/data/constants';
 
 export default function ResourceGridCard({ resource: r, isKbdActive }) {
-  const { isUr } = useLibrary();
+  const { t } = useLibrary();
   const { toggleMastered, togglePin, openInspector } = useUI();
 
   const touchStartRef = useRef({ x: 0, y: 0 });
@@ -38,7 +38,7 @@ export default function ResourceGridCard({ resource: r, isKbdActive }) {
             style={{ background: tm.bg, color: tm.color }}
           >
             <i className={`hgi hgi-stroke ${tm.icon} ico-sm`} />
-            <span>{isUr ? tm.ur : tm.en}</span>
+            <span>{t(tm.labelKey)}</span>
           </span>
           <div className="flex items-center gap-1">
             <button

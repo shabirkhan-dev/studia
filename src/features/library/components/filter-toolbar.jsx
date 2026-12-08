@@ -3,7 +3,7 @@ import { useLibrary } from '@/app/providers/library-context';
 import { useUI } from '@/app/providers/ui-context';
 
 export default function FilterToolbar({ allTags, defaultAddCourseId }) {
-  const { state, setState, isUr, t } = useLibrary();
+  const { state, setState, t } = useLibrary();
   const { openModal } = useUI();
 
   const typeFilters = [
@@ -44,7 +44,7 @@ export default function FilterToolbar({ allTags, defaultAddCourseId }) {
             <option value="newest">{t('sortNewest')}</option>
             <option value="priority">{t('sortPriority')}</option>
             <option value="unmastered">{t('sortProgress')}</option>
-            <option value="urgency">{isUr ? 'امتحانی ترجیح' : 'Exam Urgency'}</option>
+            <option value="urgency">{t('examUrgency')}</option>
           </select>
           <button
             type="button"
@@ -52,7 +52,7 @@ export default function FilterToolbar({ allTags, defaultAddCourseId }) {
               setState((prev) => ({ ...prev, viewLayout: prev.viewLayout === 'list' ? 'grid' : 'list' }))
             }
             className="icon-btn w-7 h-7"
-            title="Toggle List / Grid view"
+            title={t('tipToggleView')}
           >
             <i
               className={`hgi hgi-stroke ${state.viewLayout === 'list' ? 'hgi-grid-view' : 'hgi-menu-01'} ico-sm`}

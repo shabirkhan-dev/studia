@@ -3,7 +3,7 @@ import { useLibrary } from '@/app/providers/library-context';
 import { useUI } from '@/app/providers/ui-context';
 
 export default function AskBar() {
-  const { isUr, t } = useLibrary();
+  const { state, t } = useLibrary();
   const { askCard, handleAsk, openVoicePrompt, closeAskCard } = useUI();
   const [query, setQuery] = useState('');
 
@@ -11,7 +11,7 @@ export default function AskBar() {
     { label: t('chipPdf'), prompt: 'Show all PDFs' },
     { label: t('chipDue'), prompt: 'What is due soon?' },
     { label: t('chipTheme'), prompt: 'Toggle dark mode' },
-    { label: t('chipLang'), prompt: isUr ? 'Switch to English' : 'Switch to Urdu' },
+    { label: t('chipLang'), prompt: state.lang === 'ur' ? 'Switch to English' : 'Switch to Urdu' },
   ];
 
   const onSubmit = (e) => {
@@ -121,7 +121,7 @@ export default function AskBar() {
           type="button"
           onClick={openVoicePrompt}
           className="w-[32px] h-[32px] rounded-full btn-primary flex items-center justify-center shrink-0"
-          title="Quick actions"
+          title={t('tipQuickActions')}
         >
           <i className="hgi hgi-stroke hgi-mic-01 ico-md" />
         </button>

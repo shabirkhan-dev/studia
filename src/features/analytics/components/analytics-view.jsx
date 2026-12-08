@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { useLibrary } from '@/app/providers/library-context';
 import { useUI } from '@/app/providers/ui-context';
-import { formatDuration } from '@/shared/utils/helpers';
+import { formatDuration, translateTerm } from '@/shared/utils/helpers';
 
 export default function AnalyticsView() {
-  const { state, isUr, t, courseName, logStudySession } = useLibrary();
+  const { state, t, courseName, logStudySession } = useLibrary();
   const { showToast } = useUI();
 
   const [selectedCourseId, setSelectedCourseId] = useState(state.courses[0]?.id || 'cs301');
@@ -17,8 +17,7 @@ export default function AnalyticsView() {
     const existing = state.studyHours.find((h) => h.id === c.id);
     return {
       id: c.id,
-      name: c.name,
-      urName: c.urName,
+      name: courseName(c),
       color: c.color,
       minutes: existing ? existing.minutes : 0,
     };
@@ -45,7 +44,7 @@ export default function AnalyticsView() {
       : state.courses[0]?.id;
     if (!targetId) return;
     logStudySession(targetId, 30);
-    showToast(isUr ? '30 منٹ کا مطالعہ ریکارڈ ہو گیا' : 'Logged 30m study session');
+    showToast(t('toastSessionLogged'));
   };
 
   return (
@@ -56,7 +55,7 @@ export default function AnalyticsView() {
       <div className="max-w-[540px] w-full mx-auto flex flex-col gap-4 view-animate">
         <div className="text-center">
           <div className="text-[11px] font-heading" style={{ color: 'var(--text-muted)' }}>
-            {state.term}
+            {translateTerm(state.term, t)}
           </div>
           <h2 className="hero-display-title text-[20px] mt-0.5">{t('analyticsTitle')}</h2>
         </div>
@@ -112,7 +111,7 @@ export default function AnalyticsView() {
               <div key={c.id} className="flex items-center justify-between text-[13px]">
                 <span className="flex items-center gap-2.5 font-heading">
                   <span className="w-2.5 h-2.5 rounded-full" style={{ background: c.color }} />
-                  <span>{isUr && c.urName ? c.urName : c.name}</span>
+                  <span>{c.name}</span>
                 </span>
                 <bdi className="num font-heading" style={{ color: 'var(--text-secondary)' }}>
                   {formatDuration(c.minutes)}
@@ -150,7 +149,7 @@ export default function AnalyticsView() {
           <div className="flex flex-col gap-2">
             {state.studySessions.length === 0 ? (
               <div className="py-4 text-center text-[12px]" style={{ color: 'var(--text-muted)' }}>
-                {isUr ? 'ابھی کوئی مطالعہ سیشن ریکارڈ نہیں ہوا' : 'No study sessions logged yet.'}
+                {t('noSessionsYet')}
               </div>
             ) : (
               state.studySessions.map((s) => (

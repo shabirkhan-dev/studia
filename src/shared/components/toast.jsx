@@ -1,7 +1,9 @@
 import React from 'react';
+import { useLibrary } from '@/app/providers/library-context';
 import { useUI } from '@/app/providers/ui-context';
 
 export default function Toast() {
+  const { t } = useLibrary();
   const { toast, triggerUndo } = useUI();
 
   return (
@@ -17,7 +19,7 @@ export default function Toast() {
         onClick={triggerUndo}
         className={`${toast.hasUndo ? '' : 'hidden'} px-2 py-0.5 rounded-md bg-white/15 hover:bg-white/25 text-white text-[11px] font-heading border-0 cursor-pointer`}
       >
-        Undo
+        {t('undo')}
       </button>
     </div>
   );

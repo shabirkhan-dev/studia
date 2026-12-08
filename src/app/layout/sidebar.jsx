@@ -7,7 +7,7 @@ import { getInitials } from '@/shared/utils/dates';
 import WorkspaceControls from '@/app/layout/workspace-controls';
 
 export default function Sidebar() {
-  const { state, setState, isUr, t, courseName, displayStudentName } = useLibrary();
+  const { state, setState, t, courseName, displayStudentName } = useLibrary();
   const { isMobile, switchView, setFlashcardState, openModal } = useUI();
 
   const pinCount = state.resources.filter((r) => r.pinned && !r.mastered).length;
@@ -29,10 +29,10 @@ export default function Sidebar() {
 
           <div className="flex items-center gap-1.5 px-0.5">
             {[
-              { mode: 'course', icon: 'hgi-book-open-01', title: 'Resource Library' },
-              { mode: 'schedule', icon: 'hgi-calendar-03', title: 'Study Schedule' },
-              { mode: 'analytics', icon: 'hgi-analytics-01', title: 'Study Analytics' },
-              { mode: 'focus', icon: 'hgi-flash', title: 'Focus Timer' },
+              { mode: 'course', icon: 'hgi-book-open-01', title: t('navLibrary') },
+              { mode: 'schedule', icon: 'hgi-calendar-03', title: t('navSchedule') },
+              { mode: 'analytics', icon: 'hgi-analytics-01', title: t('navAnalytics') },
+              { mode: 'focus', icon: 'hgi-flash', title: t('navFocus') },
             ].map((pill) => (
               <button
                 key={pill.mode}
@@ -127,16 +127,14 @@ export default function Sidebar() {
                     >
                       {ag.name[0]}
                     </span>
-                    <span className="truncate">{isUr ? ag.urName : ag.name}</span>
+                    <span className="truncate">{ag.name}</span>
                     <span className="role-badge">
                       {ag.id === 'sora' ? (
                         <>
-                          <bdi className="num">{dueCount}</bdi> {isUr ? 'باقی' : 'due'}
+                          <bdi className="num">{dueCount}</bdi> {t('dueShort')}
                         </>
-                      ) : isUr ? (
-                        ag.urRole
                       ) : (
-                        ag.role
+                        t(ag.roleKey)
                       )}
                     </span>
                   </span>
@@ -157,7 +155,7 @@ export default function Sidebar() {
                 onClick={() => openModal('addCourse')}
                 className="w-5 h-5 rounded flex items-center justify-center bg-transparent border-0 cursor-pointer hover:bg-black/5"
                 style={{ color: 'var(--text-muted)' }}
-                title="Add course"
+                title={t('tipAddCourse')}
               >
                 <i className="hgi hgi-stroke hgi-add-01 ico-sm" />
               </button>
@@ -199,7 +197,7 @@ export default function Sidebar() {
             type="button"
             onClick={() => openModal('profile')}
             className="flex items-center gap-2 py-1 px-1 rounded-lg hover:bg-black/5 transition-colors border-0 bg-transparent cursor-pointer min-w-0"
-            title="Edit profile & terms"
+            title={t('tipEditProfile')}
           >
             <span className="w-[22px] h-[22px] rounded-full flex items-center justify-center text-[11px] font-heading text-white bg-[#2563eb] shrink-0">
               {getInitials(displayStudentName)}
@@ -214,7 +212,7 @@ export default function Sidebar() {
             type="button"
             onClick={() => openModal('shortcuts')}
             className="icon-btn"
-            title="Keyboard shortcuts (?)"
+            title={t('tipShortcuts')}
           >
             <i className="hgi hgi-stroke hgi-keyboard ico-md" />
           </button>
@@ -224,7 +222,7 @@ export default function Sidebar() {
             type="button"
             onClick={() => setState((prev) => ({ ...prev, theme: prev.theme === 'dark' ? 'light' : 'dark' }))}
             className="icon-btn"
-            title="Switch Light / Dark mode"
+            title={t('tipTheme')}
           >
             <i
               id="theme-icon"
@@ -237,7 +235,7 @@ export default function Sidebar() {
             type="button"
             onClick={() => openModal('backup')}
             className="icon-btn"
-            title="Local Backup & Settings"
+            title={t('tipSettings')}
           >
             <i className="hgi hgi-stroke hgi-settings-01 ico-md" />
           </button>

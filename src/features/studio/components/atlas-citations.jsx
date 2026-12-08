@@ -5,7 +5,7 @@ import { formatCitation } from '@/features/studio/utils/citations';
 import { copyText } from '@/shared/utils/helpers';
 
 export default function AtlasCitations({ agent: ag }) {
-  const { state, setState, isUr, getCourse, courseName } = useLibrary();
+  const { state, setState, t, getCourse, courseName } = useLibrary();
   const { showToast } = useUI();
 
   const cId = ['All', 'Pinned', 'Mastered'].includes(state.activeCourseId)
@@ -28,11 +28,11 @@ export default function AtlasCitations({ agent: ag }) {
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-[18px] font-heading">{isUr ? ag.urName : ag.name}</h2>
-              <span className="role-badge">{isUr ? ag.urRole : ag.role}</span>
+              <h2 className="text-[18px] font-heading">{ag.name}</h2>
+              <span className="role-badge">{t(ag.roleKey)}</span>
             </div>
             <p className="text-[12.5px] mt-0.5" style={{ color: 'var(--text-secondary)' }}>
-              {isUr ? ag.urBio : ag.bio}
+              {t(ag.bioKey)}
             </p>
           </div>
         </div>
@@ -74,13 +74,13 @@ export default function AtlasCitations({ agent: ag }) {
               onClick={() => {
                 copyText(bibText);
                 showToast(
-                  isUr ? 'تمام حوالہ جات کاپی ہو گئے' : `Copied ${state.citationFormat.toUpperCase()} bibliography`
+                  t('toastCopiedBib', { format: state.citationFormat.toUpperCase() })
                 );
               }}
               className="toolbar-pill btn-primary"
             >
               <i className="hgi hgi-stroke hgi-copy-01 ico-sm" />
-              <span>{isUr ? 'سب کاپی کریں' : 'Copy All'}</span>
+              <span>{t('copyAll')}</span>
             </button>
           </div>
         </div>
@@ -89,7 +89,7 @@ export default function AtlasCitations({ agent: ag }) {
           className="p-4 rounded-xl text-[12px] leading-relaxed overflow-x-auto whitespace-pre-wrap m-0"
           style={{ background: 'var(--badge-bg)', color: 'var(--text-primary)', fontFamily: 'var(--font-ui)' }}
         >
-          {bibText || 'No resources in this course yet.'}
+          {bibText || t('noCourseResources')}
         </pre>
       </div>
     </div>

@@ -66,17 +66,27 @@ export function formatHour(val) {
   return `${String(h).padStart(2, '0')}:${m}`;
 }
 
-export function formatExamCountdown(course, now = new Date()) {
+const EXAM_TEXT = {
+  en: { exam: 'Exam', done: 'Done', today: 'Today', left: '{n}d left', set: 'Set Exam' },
+  ur: { exam: 'امتحان', done: 'مکمل', today: 'آج', left: '{n} دن باقی', set: 'امتحان مقرر کریں' },
+  ar: { exam: 'امتحان', done: 'منتهٍ', today: 'اليوم', left: '{n} يوم متبقٍ', set: 'حدد الامتحان' },
+  de: { exam: 'Prüfung', done: 'Fertig', today: 'Heute', left: 'noch {n} Tage', set: 'Prüfung festlegen' },
+  es: { exam: 'Examen', done: 'Listo', today: 'Hoy', left: '{n} días', set: 'Fijar examen' },
+  fr: { exam: 'Examen', done: 'Terminé', today: "Aujourd'hui", left: '{n} jours', set: "Définir l'examen" },
+};
+
+export function formatExamCountdown(course, now = new Date(), lang = 'en') {
+  const copy = EXAM_TEXT[lang] || EXAM_TEXT.en;
   if (course?.examDate) {
     const target = new Date(`${course.examDate}T00:00:00`);
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const diff = Math.ceil((target - today) / 86400000);
-    const title = course.examTitle || (course.examLabel ? course.examLabel.split('·')[0].trim() : 'Exam');
-    if (diff < 0) return `${title} · Done`;
-    if (diff === 0) return `${title} · Today`;
-    return `${title} · ${diff}d left`;
+    const title = course.examTitle || (course.examLabel ? course.examLabel.split('·')[0].trim() : copy.exam);
+    if (diff < 0) return `${title} · ${copy.done}`;
+    if (diff === 0) return `${title} · ${copy.today}`;
+    return `${title} · ${copy.left.replace('{n}', String(diff))}`;
   }
-  return course?.examLabel || 'Set Exam';
+  return course?.examLabel || copy.set;
 }
 
 export function formatSessionRange(durationMins, endDate = new Date()) {
@@ -85,9 +95,11 @@ export function formatSessionRange(durationMins, endDate = new Date()) {
   return `${fmt(startDate)} → ${fmt(endDate)}`;
 }
 
-export function formatSessionDateLabel(date = new Date()) {
+export function formatSessionDateLabel(date = new Date(), lang = 'en') {
+  const locale =
+    lang === 'ur' ? 'ur-PK' : lang === 'ar' ? 'ar' : lang === 'de' ? 'de-DE' : lang === 'es' ? 'es-ES' : lang === 'fr' ? 'fr-FR' : 'en-US';
   try {
-    return new Intl.DateTimeFormat('en-US', { weekday: 'short', day: 'numeric', month: 'short' }).format(date);
+    return new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short' }).format(date);
   } catch (e) {
     return toIsoDate(date);
   }

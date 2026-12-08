@@ -3,7 +3,7 @@ import { useLibrary } from '@/app/providers/library-context';
 import { useUI } from '@/app/providers/ui-context';
 
 export default function ProfileModal() {
-  const { state, setState, isUr, displayStudentName } = useLibrary();
+  const { state, setState, t, displayStudentName } = useLibrary();
   const { closeModal, showToast } = useUI();
 
   const [name, setName] = useState(state.studentName || displayStudentName);
@@ -24,37 +24,37 @@ export default function ProfileModal() {
       };
     });
     closeModal();
-    showToast(isUr ? 'پروفائل محفوظ ہو گئی' : 'Saved profile settings');
+    showToast(t('toastProfileSaved'));
   };
 
   return (
     <form onSubmit={handleSubmit} className="p-5 flex flex-col gap-3">
       <div className="flex items-center justify-between">
-        <h3 className="text-[15px] font-heading">{isUr ? 'طالب علم پروفائل اور سمسٹر' : 'Student Profile & Term'}</h3>
+        <h3 className="text-[15px] font-heading">{t('profileTitle')}</h3>
         <button type="button" onClick={closeModal} className="icon-btn">
           <i className="hgi hgi-stroke hgi-cancel-01 ico-sm" />
         </button>
       </div>
 
       <label className="flex flex-col gap-1 text-[11.5px]" style={{ color: 'var(--text-muted)' }}>
-        <span>{isUr ? 'آپ کا نام' : 'Display Name'}</span>
+        <span>{t('displayName')}</span>
         <input
           type="text"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="Your name"
+          placeholder={t('yourName')}
           className="w-full px-3 py-2 rounded-xl text-[13px] border-0 outline-none"
           style={{ background: 'var(--badge-bg)', color: 'var(--text-primary)' }}
         />
       </label>
 
       <label className="flex flex-col gap-1 text-[11.5px]" style={{ color: 'var(--text-muted)' }}>
-        <span>{isUr ? 'نیا سمسٹر شامل کریں (اختیاری)' : 'Add New Academic Term (Optional)'}</span>
+        <span>{t('addTermOptional')}</span>
         <input
           type="text"
           value={newTerm}
           onChange={(e) => setNewTerm(e.target.value)}
-          placeholder="e.g. Summer 2027, Semester 6"
+          placeholder={t('termPlaceholder')}
           className="w-full px-3 py-2 rounded-xl text-[13px] border-0 outline-none"
           style={{ background: 'var(--badge-bg)', color: 'var(--text-primary)' }}
         />
@@ -62,10 +62,10 @@ export default function ProfileModal() {
 
       <div className="flex justify-end gap-2 pt-1">
         <button type="button" onClick={closeModal} className="toolbar-pill">
-          {isUr ? 'منسوخ' : 'Cancel'}
+          {t('cancel')}
         </button>
         <button type="submit" className="toolbar-pill btn-primary">
-          {isUr ? 'محفوظ کریں' : 'Save'}
+          {t('save')}
         </button>
       </div>
     </form>

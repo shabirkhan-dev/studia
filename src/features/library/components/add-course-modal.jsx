@@ -12,7 +12,7 @@ const COLOR_EVENT_MAP = {
 };
 
 export default function AddCourseModal() {
-  const { state, isUr, addCourse } = useLibrary();
+  const { state, t, addCourse } = useLibrary();
   const { closeModal, switchView, showToast } = useUI();
 
   const [name, setName] = useState('');
@@ -32,20 +32,20 @@ export default function AddCourseModal() {
       examTitle: '',
       examDate: '',
       examLabel: '',
-      subtitle: subtitle.trim() || 'Saved resources & study notes',
+      subtitle: subtitle.trim() || t('savedResourcesNotes'),
       cover: state.courses.length % 2 === 0 ? COVER_MESA : COVER_DUNES,
       activeDot: false,
     };
     addCourse(newCourse);
     closeModal();
     switchView('course', id);
-    showToast(isUr ? 'نیا کورس شامل کر دیا گیا' : 'Created new course');
+    showToast(t('toastCourseCreated'));
   };
 
   return (
     <form onSubmit={handleSubmit} className="p-5 flex flex-col gap-3">
       <div className="flex items-center justify-between">
-        <h3 className="text-[15px] font-heading">{isUr ? 'نیا کورس' : 'New Course / Collection'}</h3>
+        <h3 className="text-[15px] font-heading">{t('newCourseTitle')}</h3>
         <button type="button" onClick={closeModal} className="icon-btn">
           <i className="hgi hgi-stroke hgi-cancel-01 ico-sm" />
         </button>
@@ -56,7 +56,7 @@ export default function AddCourseModal() {
         type="text"
         value={name}
         onChange={(e) => setName(e.target.value)}
-        placeholder={isUr ? 'کورس کا نام' : 'Name (e.g. Organic Chemistry or Self-Study)'}
+        placeholder={t('courseNamePlaceholder')}
         className="w-full px-3 py-2 rounded-xl text-[13px] border-0 outline-none"
         style={{ background: 'var(--badge-bg)', color: 'var(--text-primary)' }}
       />
@@ -67,7 +67,7 @@ export default function AddCourseModal() {
           dir="ltr"
           value={code}
           onChange={(e) => setCode(e.target.value)}
-          placeholder="CHEM 201"
+          placeholder={t('courseCodePlaceholder')}
           className="px-3 py-2 rounded-xl text-[12.5px] mono-num border-0 outline-none"
           style={{ background: 'var(--badge-bg)', color: 'var(--text-primary)' }}
         />
@@ -77,11 +77,11 @@ export default function AddCourseModal() {
           className="px-3 py-2 rounded-xl text-[12.5px] border-0 outline-none"
           style={{ background: 'var(--badge-bg)', color: 'var(--text-primary)' }}
         >
-          <option value="#1d8cf8">Cobalt Blue</option>
-          <option value="#8b5cf6">Indigo</option>
-          <option value="#ef4444">Coral</option>
-          <option value="#f97316">Signal Orange</option>
-          <option value="#10b981">Emerald</option>
+          <option value="#1d8cf8">{t('colorBlue')}</option>
+          <option value="#8b5cf6">{t('colorIndigo')}</option>
+          <option value="#ef4444">{t('colorCoral')}</option>
+          <option value="#f97316">{t('colorSignalOrange')}</option>
+          <option value="#10b981">{t('colorEmerald')}</option>
         </select>
       </div>
 
@@ -89,14 +89,14 @@ export default function AddCourseModal() {
         type="text"
         value={subtitle}
         onChange={(e) => setSubtitle(e.target.value)}
-        placeholder={isUr ? 'مختصر تفصیل' : 'Short description or instructor'}
+        placeholder={t('courseDescPlaceholder')}
         className="w-full px-3 py-2 rounded-xl text-[12.5px] border-0 outline-none"
         style={{ background: 'var(--badge-bg)', color: 'var(--text-primary)' }}
       />
 
       <div className="flex justify-end pt-1">
         <button type="submit" className="toolbar-pill btn-primary">
-          {isUr ? 'کورس بنائیں' : 'Create Course'}
+          {t('createCourse')}
         </button>
       </div>
     </form>

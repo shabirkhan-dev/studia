@@ -4,7 +4,7 @@ import { useUI } from '@/app/providers/ui-context';
 import { getMondayOfWeek, toIsoDate } from '@/shared/utils/dates';
 
 export default function NovaPlanner({ agent: ag }) {
-  const { state, setState, isUr, getCourse } = useLibrary();
+  const { state, setState, t, getCourse } = useLibrary();
   const { switchView, showToast } = useUI();
 
   const pending = state.resources.filter((r) => !r.mastered).slice(0, 6);
@@ -21,11 +21,11 @@ export default function NovaPlanner({ agent: ag }) {
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h2 className="text-[18px] font-heading">{isUr ? ag.urName : ag.name}</h2>
-              <span className="role-badge whitespace-nowrap">{isUr ? ag.urRole : ag.role}</span>
+              <h2 className="text-[18px] font-heading">{ag.name}</h2>
+              <span className="role-badge whitespace-nowrap">{t(ag.roleKey)}</span>
             </div>
             <p className="text-[12.5px] mt-1 leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-              {isUr ? ag.urBio : ag.bio}
+              {t(ag.bioKey)}
             </p>
           </div>
         </div>
@@ -45,19 +45,17 @@ export default function NovaPlanner({ agent: ag }) {
             }));
             setState((prev) => ({ ...prev, schedule: [...prev.schedule, ...newBlocks] }));
             switchView('schedule');
-            showToast(isUr ? '4 اسٹڈی بلاکس شیڈول کر دیے گئے' : 'Auto-scheduled 4 study blocks this week');
+            showToast(t('autoScheduled', { n: newBlocks.length }));
           }}
           className="toolbar-pill btn-primary shrink-0 w-full sm:w-auto justify-center h-[36px] sm:h-[32px]"
         >
           <i className="hgi hgi-stroke hgi-calendar-03 ico-sm" />
-          <span>{isUr ? 'خودکار شیڈول بنائیں' : 'Auto-Schedule Week'}</span>
+          <span>{t('autoScheduleWeek')}</span>
         </button>
       </div>
 
       <div className="surface-card overflow-hidden">
-        <div className="px-5 pt-4 pb-2.5 text-[13px] font-heading">
-          {isUr ? 'مطالعہ کی قطار (ترجیح کے مطابق)' : 'Study Queue (Unmastered Resources)'}
-        </div>
+        <div className="px-5 pt-4 pb-2.5 text-[13px] font-heading">{t('studyQueue')}</div>
         <div className="divide-y" style={{ borderColor: 'var(--divider)' }}>
           {pending.map((r, i) => (
             <div key={r.id} className="px-5 py-3 flex items-center justify-between gap-3">
@@ -74,7 +72,7 @@ export default function NovaPlanner({ agent: ag }) {
                 className="text-[11px] font-heading px-2.5 py-0.5 rounded-md whitespace-nowrap shrink-0"
                 style={{ background: 'var(--badge-bg)', color: 'var(--text-secondary)' }}
               >
-                Day <bdi className="num">{(i % 5) + 1}</bdi>
+                {t('day')} <bdi className="num">{(i % 5) + 1}</bdi>
               </span>
             </div>
           ))}

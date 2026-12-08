@@ -11,7 +11,7 @@ export function UIProvider({ children }) {
   const {
     state,
     setState,
-    isUr,
+    isRtl,
     t,
     getCourse,
     courseName,
@@ -110,7 +110,7 @@ export function UIProvider({ children }) {
             url: addUrl,
             duration: '15m',
             pages: '',
-            due: 'Today',
+            due: t('today'),
             dueStyle: 'blue',
             flag: 'none',
             pinned: false,
@@ -118,17 +118,17 @@ export function UIProvider({ children }) {
             progress: 0,
             tags: ['#captured'],
             checklist: [],
-            notes: 'Saved via Quick-Capture Bookmarklet',
+            notes: t('toastBookmarkletSaved'),
           };
           return { ...prev, resources: [newRes, ...prev.resources] };
         });
         if (window.history.replaceState) {
           window.history.replaceState({}, '', window.location.pathname);
         }
-        setTimeout(() => showToast(`Captured "${addTitle}"`), 250);
+        setTimeout(() => showToast(t('toastCaptured', { title: addTitle })), 250);
       }
     } catch (e) {}
-  }, [setState, showToast]);
+  }, [setState, showToast, t]);
 
   // Focus timer ticking effect
   useEffect(() => {
@@ -140,12 +140,12 @@ export function UIProvider({ children }) {
         }
         const minsLogged = Math.max(1, Math.round(prev.totalSec / 60));
         logStudySession(prev.courseId, minsLogged);
-        showToast(isUr ? 'مطالعہ سیشن مکمل ہوا!' : `Logged ${minsLogged}m focus session!`);
+        showToast(t('toastFocusDone', { n: minsLogged }));
         return { ...prev, running: false, remainSec: 0 };
       });
     }, 1000);
     return () => clearInterval(id);
-  }, [focusTimer.running, isUr, logStudySession, showToast]);
+  }, [focusTimer.running, logStudySession, showToast, t]);
 
   const setFocusPreset = useCallback((mins) => {
     setFocusTimer((prev) => ({ ...prev, running: false, totalSec: mins * 60, remainSec: mins * 60 }));
@@ -175,7 +175,7 @@ export function UIProvider({ children }) {
         const rect = anchorEl.getBoundingClientRect();
         const popW = 342;
         const popH = 420;
-        const left = isUr
+        const left = isRtl
           ? Math.max(12, Math.min(window.innerWidth - popW - 14, rect.left))
           : Math.max(12, Math.min(window.innerWidth - popW - 14, rect.right - popW));
         const top = Math.max(58, Math.min(window.innerHeight - popH - 68, rect.top));
@@ -184,7 +184,7 @@ export function UIProvider({ children }) {
       setInspector({ resourceId: resource.id, pos });
       setState((prev) => ({ ...prev, selectedResourceId: resource.id }));
     },
-    [isUr, setState]
+    [isRtl, setState]
   );
 
   const openStudyReader = useCallback(
@@ -263,15 +263,11 @@ export function UIProvider({ children }) {
       }));
       showToast(
         nextMastered
-          ? isUr
-            ? 'وسائل مکمل شدہ میں شامل ہو گیا'
-            : `Mastered "${target.title}"`
-          : isUr
-            ? 'مطالعہ فہرست میں واپس شامل کیا گیا'
-            : 'Moved back to study list'
+          ? t('toastMastered', { title: target.title })
+          : t('toastMovedBack')
       );
     },
-    [state.resources, updateResource, showToast, isUr]
+    [state.resources, updateResource, showToast, t]
   );
 
   const togglePin = useCallback(
@@ -280,9 +276,9 @@ export function UIProvider({ children }) {
       if (!target) return;
       const nextPinned = !target.pinned;
       updateResource(id, { pinned: nextPinned });
-      if (notify) showToast(nextPinned ? `Pinned "${target.title}"` : 'Unpinned resource');
+      if (notify) showToast(nextPinned ? t('toastPinned', { title: target.title }) : t('toastUnpinned'));
     },
-    [state.resources, updateResource, showToast]
+    [state.resources, updateResource, showToast, t]
   );
 
   const deleteResourceWithUndo = useCallback(
@@ -297,21 +293,21 @@ export function UIProvider({ children }) {
       hideInspector();
       if (studyResourceId === id) setStudyResourceId(null);
       showToast(
-        isUr ? 'وسائل حذف کر دیا گیا' : `Deleted "${removed.title}"`,
+        t('toastDeleted', { title: removed.title }),
         () => {
           setState((prev) => {
             const next = [...prev.resources];
             next.splice(Math.min(idx, next.length), 0, removed);
             return { ...prev, resources: next };
           });
-          showToast(isUr ? 'بحال کر دیا گیا' : 'Restored resource');
+          showToast(t('toastResourceRestored'));
         },
         () => {
           if (removed.hasLocalFile) idbDeleteFile(removed.id);
         }
       );
     },
-    [state.resources, setState, hideInspector, studyResourceId, showToast, isUr]
+    [state.resources, setState, hideInspector, studyResourceId, showToast, t]
   );
 
   const rateResourceSM2 = useCallback(
@@ -321,12 +317,10 @@ export function UIProvider({ children }) {
       const nextSm2 = computeSM2(target.sm2, quality);
       updateResource(id, { sm2: nextSm2 });
       showToast(
-        isUr
-          ? 'SM-2 وقفہ اپ ڈیٹ ہو گیا'
-          : `Scheduled next review (${nextSm2.interval ? nextSm2.interval + 'd' : '1m'})`
+        t('toastSm2', { interval: nextSm2.interval ? nextSm2.interval + 'd' : '1m' })
       );
     },
-    [state.resources, updateResource, showToast, isUr]
+    [state.resources, updateResource, showToast, t]
   );
 
   const scheduleResource = useCallback(
@@ -350,9 +344,9 @@ export function UIProvider({ children }) {
         ],
       }));
       switchView('schedule');
-      showToast(isUr ? 'شیڈول میں شامل کر دیا گیا' : `Scheduled "${resource.title}" on Wed 15:00`);
+      showToast(t('toastScheduled', { title: resource.title }));
     },
-    [getCourse, setState, switchView, showToast, isUr]
+    [getCourse, setState, switchView, showToast, t]
   );
 
   // Structured, XSS-free Ask Anything handler
@@ -364,18 +358,12 @@ export function UIProvider({ children }) {
 
       if (lower.includes('urdu') || q.includes('اردو')) {
         setState((prev) => ({ ...prev, lang: 'ur' }));
-        setAskCard({
-          open: true,
-          payload: { type: 'highlight', prefix: 'انٹرفیس کو ', bold: 'اردو (RTL)', suffix: ' میں تبدیل کر دیا گیا ہے۔' },
-        });
+        setAskCard({ open: true, payload: { type: 'text', text: t('askSwitchUrdu') } });
         return;
       }
       if (lower.includes('english')) {
         setState((prev) => ({ ...prev, lang: 'en' }));
-        setAskCard({
-          open: true,
-          payload: { type: 'highlight', prefix: 'Switched interface to ', bold: 'English (LTR)', suffix: '.' },
-        });
+        setAskCard({ open: true, payload: { type: 'text', text: t('askSwitchEnglish') } });
         return;
       }
       if (lower.includes('dark mode') || lower.includes('light mode') || lower.includes('toggle dark')) {
@@ -383,14 +371,12 @@ export function UIProvider({ children }) {
         setState((prev) => ({ ...prev, theme: nextTheme }));
         setAskCard({
           open: true,
-          payload: isUr
-            ? { type: 'text', text: 'تھیم تبدیل کر دی گئی۔' }
-            : {
-                type: 'highlight',
-                prefix: 'Switched to ',
-                bold: nextTheme === 'dark' ? 'Dark Mode' : 'Light Mode',
-                suffix: '.',
-              },
+          payload: {
+            type: 'text',
+            text: t('askTheme', {
+              theme: nextTheme === 'dark' ? t('themeDark') : t('themeLight'),
+            }),
+          },
         });
         return;
       }
@@ -414,7 +400,7 @@ export function UIProvider({ children }) {
           url: q,
           duration: '15m',
           pages: '',
-          due: 'Today',
+          due: t('today'),
           dueStyle: 'blue',
           flag: 'none',
           pinned: false,
@@ -428,9 +414,7 @@ export function UIProvider({ children }) {
         const c = getCourse(courseId);
         setAskCard({
           open: true,
-          payload: isUr
-            ? { type: 'highlight', prefix: 'لنک ', bold: courseName(c), suffix: ' میں محفوظ ہو گیا۔' }
-            : { type: 'highlight', prefix: 'Saved link in ', bold: c?.name || 'Library', suffix: '.' },
+          payload: { type: 'text', text: t('toastLinkSaved', { course: courseName(c) }) },
         });
         return;
       }
@@ -441,7 +425,7 @@ export function UIProvider({ children }) {
           payload: {
             type: 'list',
             headingCount: pdfs.length,
-            headingSuffix: ' PDFs:',
+            headingSuffix: ' ' + t('filterPdf') + ':',
             items: pdfs.slice(0, 4).map((r) => ({
               id: r.id,
               title: r.title,
@@ -484,43 +468,38 @@ export function UIProvider({ children }) {
           : { type: 'text', text: t('noMatchesSub') },
       });
     },
-    [state.theme, state.activeCourseId, state.courses, state.resources, isUr, setState, getCourse, courseName, t]
+    [state.theme, state.activeCourseId, state.courses, state.resources, setState, getCourse, courseName, t]
   );
 
   const openVoicePrompt = useCallback(() => {
     setAskCard({
       open: true,
-      payload: {
-        type: 'text',
-        text: isUr
-          ? 'فوری محفوظ کرنے کے لیے کوئی بھی لنک پیسٹ کریں یا نیچے دیے گئے آپشن آزمائیں۔'
-          : 'Paste any study link (YouTube, GitHub, arXiv, PDF) to save it instantly, or try a quick action below.',
-      },
+      payload: { type: 'text', text: t('askHint') },
     });
-  }, [isUr]);
+  }, [t]);
 
   const closeAskCard = useCallback(() => setAskCard((prev) => ({ ...prev, open: false })), []);
 
   const resetToCleanVault = useCallback(() => {
     resetToBlankState();
     closeModal();
-    showToast(isUr ? 'خالی والٹ تیار ہے' : 'Started clean blank vault');
-  }, [resetToBlankState, closeModal, showToast, isUr]);
+    showToast(t('toastVaultBlank'));
+  }, [resetToBlankState, closeModal, showToast, t]);
 
   const resetToDemoVault = useCallback(() => {
     resetToDemoState();
     closeModal();
-    showToast(isUr ? 'ڈیمو ڈیٹا بحال ہو گیا' : 'Loaded demo library');
-  }, [resetToDemoState, closeModal, showToast, isUr]);
+    showToast(t('toastDemoLoaded'));
+  }, [resetToDemoState, closeModal, showToast, t]);
 
   const setLanguage = useCallback(
     (code) => {
       setState((prev) => ({ ...prev, lang: code }));
       closeMenu();
       const picked = LANG_OPTIONS.find((x) => x.code === code);
-      showToast(`Language: ${picked ? picked.label : code}`);
+      showToast(`${t('toastLang')}: ${picked ? picked.label : code}`);
     },
-    [setState, closeMenu, showToast]
+    [setState, closeMenu, showToast, t]
   );
 
   const value = {

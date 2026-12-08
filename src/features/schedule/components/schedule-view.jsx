@@ -2,9 +2,10 @@ import React, { useState } from 'react';
 import { useLibrary } from '@/app/providers/library-context';
 import { useUI } from '@/app/providers/ui-context';
 import { formatHour, getWeekDays } from '@/shared/utils/dates';
+import { translateTerm } from '@/shared/utils/helpers';
 
 export default function ScheduleView() {
-  const { state, isUr, t } = useLibrary();
+  const { state, t } = useLibrary();
   const { openModal } = useUI();
   const [weekOffset, setWeekOffset] = useState(0);
 
@@ -23,7 +24,7 @@ export default function ScheduleView() {
       <div className="px-5 pt-4 pb-2 flex items-end justify-between gap-2 shrink-0">
         <div>
           <div className="text-[11px] font-heading" style={{ color: 'var(--text-muted)' }}>
-            {isUr ? `ہفتہ ${weekNum} · مطالعہ شیڈول` : `Week ${weekNum} · ${state.term}`}
+            {t('week')} <bdi className="num">{weekNum}</bdi> · {translateTerm(state.term, t)}
           </div>
           <h1 className="hero-display-title text-[22px] mt-0.5">{monthTitle}</h1>
         </div>
@@ -32,7 +33,7 @@ export default function ScheduleView() {
             type="button"
             onClick={() => setWeekOffset((w) => w - 1)}
             className="icon-btn"
-            title="Previous week"
+            title={t('tipPreviousWeek')}
           >
             <i className="hgi hgi-stroke hgi-arrow-left-01 ico-sm rtl-flip" />
           </button>
@@ -41,13 +42,13 @@ export default function ScheduleView() {
             onClick={() => setWeekOffset(0)}
             className="toolbar-pill h-[28px] text-[11.5px]"
           >
-            {isUr ? 'آج' : 'Today'}
+            {t('today')}
           </button>
           <button
             type="button"
             onClick={() => setWeekOffset((w) => w + 1)}
             className="icon-btn"
-            title="Next week"
+            title={t('tipNextWeek')}
           >
             <i className="hgi hgi-stroke hgi-arrow-right-01 ico-sm rtl-flip" />
           </button>
@@ -67,7 +68,7 @@ export default function ScheduleView() {
         style={{ borderBottom: '1px solid var(--divider)' }}
       >
         <div className="time-gutter ps-3 text-[10px] font-heading" style={{ color: 'var(--text-muted)' }}>
-          Local
+          {t('localTime')}
         </div>
         <div className="flex flex-1 min-w-0">
           {days.map((d) => (

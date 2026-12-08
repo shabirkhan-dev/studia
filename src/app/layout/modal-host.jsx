@@ -14,7 +14,7 @@ import ShortcutsModal from '@/shared/components/shortcuts-modal';
 import ProfileModal from '@/shared/components/profile-modal';
 
 export default function ModalHost() {
-  const { setState, isUr } = useLibrary();
+  const { setState, t } = useLibrary();
   const { activeModal, closeModal, switchView, showToast } = useUI();
 
   const jsonInputRef = useRef(null);
@@ -31,14 +31,12 @@ export default function ModalHost() {
         const parsed = JSON.parse(reader.result);
         if (parsed.courses && parsed.resources) {
           setState({ ...createDefaultState(), ...parsed, selectedResourceId: null });
-          showToast(
-            isUr ? 'لائبریری کامیابی سے امپورٹ ہو گئی' : `Imported ${parsed.resources.length} resources`
-          );
+          showToast(t('toastImported', { n: parsed.resources.length }));
         } else {
-          showToast('Invalid Studia backup file');
+          showToast(t('errInvalidBackup'));
         }
       } catch (err) {
-        showToast('Could not parse JSON file');
+        showToast(t('errJsonParse'));
       }
     };
     reader.readAsText(file);
@@ -52,7 +50,7 @@ export default function ModalHost() {
     reader.onload = () => {
       const parsed = parseBibTeX(String(reader.result || ''));
       if (!parsed.length) {
-        showToast('No valid BibTeX entries found');
+        showToast(t('errNoBibtex'));
         return;
       }
       const cid = importTargetCourseRef.current || 'thesis';
@@ -77,7 +75,7 @@ export default function ModalHost() {
       }));
       setState((prev) => ({ ...prev, resources: [...newItems, ...prev.resources] }));
       switchView('course', cid);
-      showToast(`Imported ${parsed.length} BibTeX paper${parsed.length === 1 ? '' : 's'}`);
+      showToast(t('toastImportedBib', { n: parsed.length }));
     };
     reader.readAsText(file);
     e.target.value = '';
@@ -90,7 +88,7 @@ export default function ModalHost() {
     reader.onload = () => {
       const parsed = parseBookmarksHTML(String(reader.result || ''));
       if (!parsed.length) {
-        showToast('No bookmarks found in HTML');
+        showToast(t('errNoBookmarks'));
         return;
       }
       const cid = importTargetCourseRef.current || 'cs301';
@@ -115,7 +113,7 @@ export default function ModalHost() {
       }));
       setState((prev) => ({ ...prev, resources: [...newItems, ...prev.resources] }));
       switchView('course', cid);
-      showToast(`Imported ${parsed.length} browser bookmark${parsed.length === 1 ? '' : 's'}`);
+      showToast(t('toastImportedBm', { n: parsed.length }));
     };
     reader.readAsText(file);
     e.target.value = '';

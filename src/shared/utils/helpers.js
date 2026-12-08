@@ -40,6 +40,12 @@ export function getDomain(url) {
   return '';
 }
 
+export function translateTerm(term, t) {
+  if (term === 'Fall 2026') return t('termFall');
+  if (term === 'Spring 2027') return t('termSpring');
+  return term;
+}
+
 export function detectTypeFromUrl(url) {
   const v = (url || '').toLowerCase();
   if (v.includes('youtube.com') || v.includes('youtu.be') || v.includes('vimeo')) return 'video';

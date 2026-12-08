@@ -6,9 +6,10 @@ import CourseHero from '@/features/library/components/course-hero';
 import FilterToolbar from '@/features/library/components/filter-toolbar';
 import ResourceRow from '@/features/library/components/resource-row';
 import ResourceGridCard from '@/features/library/components/resource-grid-card';
+import { translateTerm } from '@/shared/utils/helpers';
 
 export default function CourseView() {
-  const { state, setState, isUr, t, getCourse } = useLibrary();
+  const { state, setState, t, getCourse } = useLibrary();
   const { switchView, openModal, kbdFocusIndex } = useUI();
 
   const cid = state.activeCourseId;
@@ -58,9 +59,9 @@ export default function CourseView() {
       notes: [
         {
           id: nid,
-          title: isUr ? 'نیا مطالعہ نوٹ' : 'Untitled Study Note',
+          title: t('untitledNote'),
           courseId: defaultAddCourseId,
-          updated: 'Just now',
+          updated: t('justNow'),
           body: '',
         },
         ...prev.notes,
@@ -119,7 +120,7 @@ export default function CourseView() {
           <div className="flex items-center justify-between">
             <div>
               <div className="text-[11px] font-heading" style={{ color: 'var(--text-muted)' }}>
-                {state.term === 'Fall 2026' ? t('termFall') : t('termSpring')}
+                {translateTerm(state.term, t)}
               </div>
               <h2 className="hero-display-title text-[22px] mt-0.5">
                 {cid === 'All' ? t('allResources') : cid === 'Pinned' ? t('pinned') : t('mastered')}

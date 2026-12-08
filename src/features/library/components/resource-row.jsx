@@ -5,7 +5,7 @@ import { TYPE_META } from '@/shared/data/constants';
 import { getDomain } from '@/shared/utils/helpers';
 
 export default function ResourceRow({ resource: r, showCourseBadge, isKbdActive }) {
-  const { isUr, t, getCourse, cycleFlag } = useLibrary();
+  const { t, getCourse, cycleFlag } = useLibrary();
   const { toggleMastered, togglePin, openStudyReader, scheduleResource, openInspector } = useUI();
 
   const touchStartRef = useRef({ x: 0, y: 0 });
@@ -61,7 +61,7 @@ export default function ResourceRow({ resource: r, showCourseBadge, isKbdActive 
           style={{ background: tm.bg, color: tm.color }}
         >
           <i className={`hgi hgi-stroke ${tm.icon} ico-sm`} />
-          <span>{isUr ? tm.ur : tm.en}</span>
+          <span>{t(tm.labelKey)}</span>
         </span>
 
         <div className="min-w-0">
@@ -161,9 +161,9 @@ export default function ResourceRow({ resource: r, showCourseBadge, isKbdActive 
             openStudyReader(r);
           }}
           className="opacity-0 group-hover:opacity-100 text-[11px] font-heading text-[#705df5] px-2 py-0.5 rounded-md bg-[#705df5]/10 border-0 cursor-pointer transition-opacity hide-sm"
-          title="Open Focus Study Reader"
+          title={t('tipOpenReader')}
         >
-          {isUr ? 'مطالعہ' : 'Study'}
+          {t('study')}
         </button>
         <button
           type="button"

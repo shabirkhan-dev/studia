@@ -6,7 +6,7 @@ import { formatCitation } from '@/features/studio/utils/citations';
 import { copyText } from '@/shared/utils/helpers';
 
 export default function ResourceInspector() {
-  const { state, isUr, t, getCourse, courseName, updateResource } = useLibrary();
+  const { state, t, getCourse, courseName, updateResource } = useLibrary();
   const { isMobile, inspector, hideInspector, deleteResourceWithUndo, showToast } = useUI();
 
   const resource = inspector.resourceId
@@ -47,7 +47,7 @@ export default function ResourceInspector() {
       id="res-popover"
       className="inspector-popover"
       role="dialog"
-      aria-label="Resource details"
+      aria-label={t('tipResourceDetails')}
       style={posStyle}
     >
       <div className="sheet-handle">
@@ -115,7 +115,7 @@ export default function ResourceInspector() {
             updateResource(resource.id, { progress: val, mastered: val === 100 });
           }}
           className="ui-slider"
-          aria-label="Reading progress"
+          aria-label={t('tipReadingProgress')}
         />
       </div>
 
@@ -130,14 +130,14 @@ export default function ResourceInspector() {
             className="text-[12px] font-heading rounded-md px-2 py-0.5 border-0 outline-none"
             style={{ background: 'var(--badge-bg)', color: 'var(--text-primary)' }}
           >
-            <option value="pdf">PDF</option>
-            <option value="video">Video</option>
-            <option value="link">Article</option>
-            <option value="slides">Slides</option>
-            <option value="code">Code / Repo</option>
-            <option value="book">Book</option>
-            <option value="audio">Audio</option>
-            <option value="note">Note</option>
+            <option value="pdf">{t('typePdf')}</option>
+            <option value="video">{t('typeVideo')}</option>
+            <option value="link">{t('typeArticle')}</option>
+            <option value="slides">{t('typeSlides')}</option>
+            <option value="code">{t('typeCodeRepo')}</option>
+            <option value="book">{t('typeBook')}</option>
+            <option value="audio">{t('typeAudio')}</option>
+            <option value="note">{t('typeNote')}</option>
           </select>
         </div>
         <div className="flex items-center gap-1.5">
@@ -164,7 +164,7 @@ export default function ResourceInspector() {
             onChange={(e) => updateResource(resource.id, { due: e.target.value })}
             className="w-full text-[12px] bg-transparent border-0 outline-none"
             style={{ color: 'var(--text-primary)' }}
-            placeholder="Deadline"
+            placeholder={t('deadline')}
           />
         </div>
         <input
@@ -190,7 +190,7 @@ export default function ResourceInspector() {
             onClick={handleAddChecklistStep}
             className="text-[#0386fc] font-heading bg-transparent border-0 cursor-pointer text-[11px]"
           >
-            + Step
+            + {t('addStep')}
           </button>
         </div>
         {checklist.length > 0 && (
@@ -211,7 +211,7 @@ export default function ResourceInspector() {
                   type="button"
                   onClick={() => handleRemoveChecklist(idx)}
                   className="chk-del"
-                  aria-label="Remove step"
+                  aria-label={t('tipRemoveStep')}
                 >
                   <i className="hgi hgi-stroke hgi-cancel-01 ico-sm" />
                 </button>
@@ -230,7 +230,7 @@ export default function ResourceInspector() {
           onChange={(e) => updateResource(resource.id, { notes: e.target.value })}
           className="reading-prose w-full text-[12.5px] bg-transparent border-0 outline-none resize-none"
           style={{ color: 'var(--text-primary)' }}
-          placeholder="Key takeaways (also used for Flashcards)..."
+          placeholder={t('takeawaysFlashcards')}
         />
       </div>
 
@@ -255,7 +255,7 @@ export default function ResourceInspector() {
             type="button"
             onClick={() => {
               copyText(formatCitation(resource, course, state.term, 'apa'));
-              showToast(isUr ? 'APA حوالہ کاپی ہو گیا' : 'Copied APA citation');
+              showToast(t('toastCitationCopied'));
             }}
             className="inline-flex items-center gap-1 text-[11px] font-heading px-2.5 py-1 rounded-md border-0 cursor-pointer"
             style={{ background: 'var(--badge-bg)', color: 'var(--text-primary)' }}
@@ -268,7 +268,7 @@ export default function ResourceInspector() {
             onClick={() => deleteResourceWithUndo(resource.id)}
             className="w-7 h-7 rounded-full hover:bg-red-500/15 hover:text-[#f23843] flex items-center justify-center border-0 bg-transparent cursor-pointer"
             style={{ color: 'var(--text-muted)' }}
-            title="Delete"
+            title={t('deleteBtn')}
           >
             <i className="hgi hgi-stroke hgi-delete-02 ico-sm" />
           </button>

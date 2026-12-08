@@ -41,7 +41,7 @@ export default function WorkspaceControls() {
         type="button"
         onClick={() => openModal('search')}
         className="icon-btn"
-        title="Search library (⌘K)"
+        title={t('tipSearch')}
       >
         <i className="hgi hgi-stroke hgi-search-01 ico-md" />
       </button>

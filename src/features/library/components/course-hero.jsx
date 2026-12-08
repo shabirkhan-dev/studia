@@ -5,7 +5,7 @@ import { downloadFile } from '@/shared/utils/helpers';
 import { formatExamCountdown } from '@/shared/utils/dates';
 
 export default function CourseHero({ course, totalCourseCount, masteryPct }) {
-  const { state, setState, isUr, t, courseName, courseSub } = useLibrary();
+  const { state, setState, t, courseName, courseSub } = useLibrary();
   const { switchView, openModal, setFlashcardState, showToast } = useUI();
 
   const handleExportMd = () => {
@@ -19,7 +19,7 @@ export default function CourseHero({ course, totalCourseCount, masteryPct }) {
         )
         .join('\n');
     downloadFile(`${course.code.toLowerCase().replace(/\s+/g, '_')}_resources.md`, md, 'text/markdown');
-    showToast(isUr ? 'مارک ڈاؤن فائل ڈاؤن لوڈ ہو گئی' : `Exported ${course.code} reading list (.md)`);
+    showToast(t('toastExported', { code: course.code }));
   };
 
   return (
@@ -58,16 +58,16 @@ export default function CourseHero({ course, totalCourseCount, masteryPct }) {
             type="button"
             onClick={() => openModal('examDate', { courseId: course.id })}
             className="px-2.5 py-1 rounded-full bg-[#f97316]/85 hover:bg-[#f97316] backdrop-blur-md text-white text-[11px] font-heading border-0 cursor-pointer inline-flex items-center gap-1 transition-colors"
-            title="Click to edit exam date"
+            title={t('tipEditExam')}
           >
             <i className="hgi hgi-stroke hgi-clock-01 ico-sm" />
-            <bdi className="num">{formatExamCountdown(course)}</bdi>
+            <bdi className="num">{formatExamCountdown(course, new Date(), state.lang)}</bdi>
           </button>
           <button
             type="button"
             onClick={() => openModal('courseCover', { courseId: course.id })}
             className="px-2.5 py-1 rounded-full bg-black/40 hover:bg-black/55 backdrop-blur-md text-white text-[11px] font-heading border-0 cursor-pointer inline-flex items-center gap-1 transition-colors hide-sm"
-            title="Customize course cover"
+            title={t('tipCustomizeCover')}
           >
             <i className="hgi hgi-stroke hgi-image-01 ico-sm" />
           </button>

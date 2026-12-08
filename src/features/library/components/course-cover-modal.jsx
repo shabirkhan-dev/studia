@@ -25,7 +25,7 @@ function compressImageToDataUrl(file, maxWidth = 1200, quality = 0.82) {
 }
 
 export default function CourseCoverModal({ courseId }) {
-  const { getCourse, courseName, updateCourse } = useLibrary();
+  const { t, getCourse, courseName, updateCourse } = useLibrary();
   const { closeModal, showToast } = useUI();
   const course = getCourse(courseId);
 
@@ -34,7 +34,7 @@ export default function CourseCoverModal({ courseId }) {
   const pickCover = (cover) => {
     updateCourse(course.id, { cover });
     closeModal();
-    showToast('Updated course cover');
+    showToast(t('toastCoverUpdated'));
   };
 
   const handleUpload = async (e) => {
@@ -43,13 +43,13 @@ export default function CourseCoverModal({ courseId }) {
     const compressed = await compressImageToDataUrl(f);
     updateCourse(course.id, { cover: compressed });
     closeModal();
-    showToast('Applied custom cover');
+    showToast(t('toastCoverApplied'));
   };
 
   return (
     <div className="p-5 flex flex-col gap-3.5">
       <div className="flex items-center justify-between">
-        <h3 className="text-[15px] font-heading">Course Cover — {courseName(course)}</h3>
+        <h3 className="text-[15px] font-heading">{t('coverTitle', { name: courseName(course) })}</h3>
         <button type="button" onClick={closeModal} className="icon-btn">
           <i className="hgi hgi-stroke hgi-cancel-01 ico-sm" />
         </button>
@@ -61,7 +61,7 @@ export default function CourseCoverModal({ courseId }) {
           className="h-20 rounded-xl overflow-hidden border-2 cursor-pointer p-0"
           style={{ borderColor: course.cover === COVER_MESA ? '#0386fc' : 'transparent' }}
         >
-          <img src={COVER_MESA} alt="Mesa cover" className="w-full h-full object-cover" />
+          <img src={COVER_MESA} alt={t('coverMesaAlt')} className="w-full h-full object-cover" />
         </button>
         <button
           type="button"
@@ -69,7 +69,7 @@ export default function CourseCoverModal({ courseId }) {
           className="h-20 rounded-xl overflow-hidden border-2 cursor-pointer p-0"
           style={{ borderColor: course.cover === COVER_DUNES ? '#0386fc' : 'transparent' }}
         >
-          <img src={COVER_DUNES} alt="Dunes cover" className="w-full h-full object-cover" />
+          <img src={COVER_DUNES} alt={t('coverDunesAlt')} className="w-full h-full object-cover" />
         </button>
       </div>
       <label
@@ -77,7 +77,7 @@ export default function CourseCoverModal({ courseId }) {
         style={{ borderColor: 'var(--card-border)', color: 'var(--text-secondary)' }}
       >
         <i className="hgi hgi-stroke hgi-upload-01 ico-sm" />
-        <span>Upload Custom Cover Photo</span>
+        <span>{t('uploadCover')}</span>
         <input type="file" accept="image/*" onChange={handleUpload} className="hidden" />
       </label>
     </div>

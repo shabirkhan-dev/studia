@@ -5,7 +5,7 @@ import { getDueFlashcards } from '@/features/studio/utils/sm2';
 import EmptyState from '@/shared/components/empty-state';
 
 export default function SoraFlashcards({ agent: ag }) {
-  const { state, isUr, t, getCourse, courseName } = useLibrary();
+  const { state, t, getCourse, courseName } = useLibrary();
   const { flashcardState, setFlashcardState, rateResourceSM2 } = useUI();
   const [deckMode, setDeckMode] = useState('due'); // 'due' | 'all'
 
@@ -16,6 +16,13 @@ export default function SoraFlashcards({ agent: ag }) {
   const idx = cards.length ? flashcardState.index % cards.length : 0;
   const card = cards[idx];
   const c = card ? getCourse(card.courseId) : null;
+
+  const ratingOptions = [
+    { q: 1, time: '1m', labelKey: 'again', cls: 'toolbar-pill text-[#f23843]' },
+    { q: 3, time: '1d', labelKey: 'hard', cls: 'toolbar-pill text-[#f97316]' },
+    { q: 4, time: '3d', labelKey: 'good', cls: 'toolbar-pill btn-primary' },
+    { q: 5, time: '6d', labelKey: 'easy', cls: 'toolbar-pill text-[#10b981]' },
+  ];
 
   return (
     <div className="max-w-[680px] w-full mx-auto flex flex-col gap-5 view-animate">
@@ -29,11 +36,11 @@ export default function SoraFlashcards({ agent: ag }) {
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-[18px] font-heading">{isUr ? ag.urName : ag.name}</h2>
-              <span className="role-badge">{isUr ? ag.urRole : ag.role}</span>
+              <h2 className="text-[18px] font-heading">{ag.name}</h2>
+              <span className="role-badge">{t(ag.roleKey)}</span>
             </div>
             <p className="text-[12.5px] mt-0.5" style={{ color: 'var(--text-secondary)' }}>
-              {isUr ? ag.urBio : ag.bio}
+              {t(ag.bioKey)}
             </p>
           </div>
         </div>
@@ -51,7 +58,7 @@ export default function SoraFlashcards({ agent: ag }) {
               color: deckMode === 'due' ? '#fff' : 'var(--text-secondary)',
             }}
           >
-            {isUr ? 'باقی' : 'Due'} (<bdi className="num">{dueCards.length}</bdi>)
+            {t('dueShort')} (<bdi className="num">{dueCards.length}</bdi>)
           </button>
           <button
             type="button"
@@ -65,7 +72,7 @@ export default function SoraFlashcards({ agent: ag }) {
               color: deckMode === 'all' ? '#fff' : 'var(--text-secondary)',
             }}
           >
-            {isUr ? 'سب' : 'All'} (<bdi className="num">{allCards.length}</bdi>)
+            {t('allShort')} (<bdi className="num">{allCards.length}</bdi>)
           </button>
         </div>
       </div>
@@ -86,13 +93,7 @@ export default function SoraFlashcards({ agent: ag }) {
             </span>
             <span>
               <bdi className="num">{idx + 1}/{cards.length}</bdi> ·{' '}
-              {flashcardState.flipped
-                ? isUr
-                  ? 'جواب / خلاصہ'
-                  : 'Key Takeaway'
-                : isUr
-                  ? 'جواب دیکھنے کے لیے کلک کریں'
-                  : 'Tap card to reveal'}
+              {flashcardState.flipped ? t('keyTakeaway') : t('tapToReveal')}
             </span>
           </div>
 
@@ -110,12 +111,7 @@ export default function SoraFlashcards({ agent: ag }) {
 
           {flashcardState.flipped ? (
             <div className="flex flex-wrap items-center justify-center gap-2">
-              {[
-                { q: 1, time: '1m', en: 'Again', ur: 'دوبارہ', cls: 'toolbar-pill text-[#f23843]' },
-                { q: 3, time: '1d', en: 'Hard', ur: 'مشکل', cls: 'toolbar-pill text-[#f97316]' },
-                { q: 4, time: '3d', en: 'Good', ur: 'اچھا', cls: 'toolbar-pill btn-primary' },
-                { q: 5, time: '6d', en: 'Easy', ur: 'آسان', cls: 'toolbar-pill text-[#10b981]' },
-              ].map((opt) => (
+              {ratingOptions.map((opt) => (
                 <button
                   key={opt.q}
                   type="button"
@@ -128,7 +124,7 @@ export default function SoraFlashcards({ agent: ag }) {
                   }}
                   className={opt.cls}
                 >
-                  <bdi className="num">{opt.time}</bdi> · {isUr ? opt.ur : opt.en}
+                  <bdi className="num">{opt.time}</bdi> · {t(opt.labelKey)}
                 </button>
               ))}
             </div>
@@ -142,21 +138,21 @@ export default function SoraFlashcards({ agent: ag }) {
                 className="toolbar-pill"
               >
                 <i className="hgi hgi-stroke hgi-arrow-left-01 ico-sm rtl-flip" />
-                <span>{isUr ? 'پچھلا' : 'Prev'}</span>
+                <span>{t('prev')}</span>
               </button>
               <button
                 type="button"
                 onClick={() => setFlashcardState((prev) => ({ ...prev, flipped: !prev.flipped }))}
                 className="toolbar-pill btn-primary px-5"
               >
-                {isUr ? 'جواب دیکھیں' : 'Reveal Takeaway'}
+                {t('revealTakeaway')}
               </button>
               <button
                 type="button"
                 onClick={() => setFlashcardState({ index: (idx + 1) % cards.length, flipped: false })}
                 className="toolbar-pill"
               >
-                <span>{isUr ? 'اگلا' : 'Next'}</span>
+                <span>{t('next')}</span>
                 <i className="hgi hgi-stroke hgi-arrow-right-01 ico-sm rtl-flip" />
               </button>
             </div>
@@ -165,13 +161,9 @@ export default function SoraFlashcards({ agent: ag }) {
       ) : deckMode === 'due' && allCards.length > 0 ? (
         <EmptyState
           icon="hgi-checkmark-circle-02"
-          title={isUr ? 'تمام کارڈز مکمل ہو گئے!' : 'All caught up for now!'}
-          subtitle={
-            isUr
-              ? 'آپ نے تمام مقررہ فلیش کارڈز کا مراجعہ کر لیا ہے۔ آپ تمام کارڈز دوبارہ بھی دیکھ سکتے ہیں۔'
-              : 'You have reviewed every due card in your SM-2 queue. You can still practice all cards anytime.'
-          }
-          secondaryLabel={isUr ? 'تمام کارڈز دیکھیں' : `Review All (${allCards.length})`}
+          title={t('allCaughtUp')}
+          subtitle={t('allCaughtUpSub')}
+          secondaryLabel={t('reviewAll', { n: allCards.length })}
           onSecondary={() => {
             setDeckMode('all');
             setFlashcardState({ index: 0, flipped: false });
@@ -181,7 +173,7 @@ export default function SoraFlashcards({ agent: ag }) {
         <EmptyState
           icon="hgi-cards-01"
           title={t('emptyTitle')}
-          subtitle="Add takeaways in any resource inspector to auto-build your flashcard deck."
+          subtitle={t('addTakeawaysHint')}
         />
       )}
     </div>

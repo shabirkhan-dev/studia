@@ -2,9 +2,10 @@ import React from 'react';
 import { useLibrary } from '@/app/providers/library-context';
 import { useUI } from '@/app/providers/ui-context';
 import { LANG_OPTIONS } from '@/shared/data/i18n';
+import { translateTerm } from '@/shared/utils/helpers';
 
 export default function FloatingMenus() {
-  const { state, setState, isUr, t } = useLibrary();
+  const { state, setState, isRtl, t } = useLibrary();
   const { openMenu, closeMenu, setLanguage, openModal } = useUI();
 
   if (!openMenu) return null;
@@ -13,7 +14,7 @@ export default function FloatingMenus() {
     const r = openMenu.rect;
     const style = {
       top: `${r.bottom + 6}px`,
-      left: isUr ? `${Math.max(12, r.right - 210)}px` : `${r.left}px`,
+      left: isRtl ? `${Math.max(12, r.right - 210)}px` : `${r.left}px`,
     };
     const terms = state.terms && state.terms.length ? state.terms : ['Fall 2026', 'Spring 2027'];
 
@@ -30,7 +31,7 @@ export default function FloatingMenus() {
             className="w-full text-start px-3 py-2 rounded-lg text-[12.5px] font-heading flex items-center justify-between hover:bg-black/5 dark:hover:bg-white/5 border-0 bg-transparent cursor-pointer"
             style={{ color: 'var(--text-primary)' }}
           >
-            <span>{tm === 'Fall 2026' ? t('termFall') : tm === 'Spring 2027' ? t('termSpring') : tm}</span>
+            <span>{translateTerm(tm, t)}</span>
             {state.term === tm && <i className="hgi hgi-stroke hgi-tick-02 text-[#0386fc] ico-sm" />}
           </button>
         ))}
@@ -44,7 +45,7 @@ export default function FloatingMenus() {
           className="w-full text-start px-3 py-1.5 rounded-lg text-[12px] font-heading flex items-center gap-1.5 hover:bg-black/5 dark:hover:bg-white/5 border-0 bg-transparent cursor-pointer text-[#0386fc]"
         >
           <i className="hgi hgi-stroke hgi-add-01 ico-sm" />
-          <span>{isUr ? 'نیا سمسٹر شامل کریں' : 'Add Term...'}</span>
+          <span>{t('addTerm')}</span>
         </button>
       </div>
     );

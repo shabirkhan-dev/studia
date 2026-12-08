@@ -3,7 +3,7 @@ import { useLibrary } from '@/app/providers/library-context';
 import EmptyState from '@/shared/components/empty-state';
 
 export default function NotesView() {
-  const { state, setState, isUr, t, getCourse } = useLibrary();
+  const { state, setState, t, getCourse } = useLibrary();
 
   const active = state.notes.find((n) => n.id === state.activeNoteId) || state.notes[0];
 
@@ -14,9 +14,9 @@ export default function NotesView() {
       notes: [
         {
           id: nid,
-          title: isUr ? 'نیا مطالعہ نوٹ' : 'New Study Note',
+          title: t('newStudyNote'),
           courseId: prev.courses[0]?.id || 'cs301',
-          updated: 'Just now',
+          updated: t('justNow'),
           body: '',
         },
         ...prev.notes,
@@ -29,7 +29,7 @@ export default function NotesView() {
     if (!active) return;
     setState((prev) => ({
       ...prev,
-      notes: prev.notes.map((n) => (n.id === active.id ? { ...n, ...patch, updated: 'Just now' } : n)),
+      notes: prev.notes.map((n) => (n.id === active.id ? { ...n, ...patch, updated: t('justNow') } : n)),
     }));
   };
 

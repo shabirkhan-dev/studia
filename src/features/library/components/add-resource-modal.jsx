@@ -5,7 +5,7 @@ import { idbPutFile } from '@/features/library/utils/file-db';
 import { detectTypeFromUrl } from '@/shared/utils/helpers';
 
 export default function AddResourceModal({ defaultCourseId = 'cs301' }) {
-  const { state, setState, isUr, t, courseName } = useLibrary();
+  const { state, setState, t, courseName } = useLibrary();
   const { closeModal, switchView, showToast } = useUI();
 
   const [title, setTitle] = useState('');
@@ -78,15 +78,7 @@ export default function AddResourceModal({ defaultCourseId = 'cs301' }) {
     setState((prev) => ({ ...prev, resources: [newRes, ...prev.resources] }));
     closeModal();
     switchView('course', courseId);
-    showToast(
-      savedFile
-        ? isUr
-          ? 'فائل IndexedDB میں محفوظ ہو گئی'
-          : 'Saved file offline in IndexedDB'
-        : isUr
-          ? 'وسائل محفوظ کر لیا گیا'
-          : 'Saved resource locally'
-    );
+    showToast(savedFile ? t('toastFileSaved') : t('toastResourceSaved'));
   };
 
   return (
@@ -104,7 +96,7 @@ export default function AddResourceModal({ defaultCourseId = 'cs301' }) {
         type="text"
         value={title}
         onChange={(e) => setTitle(e.target.value)}
-        placeholder={isUr ? 'عنوان (مثلاً لیکچر 10 سلائیڈز)' : 'Title (e.g. Lecture 10 Slides, Repo, Book chapter)'}
+        placeholder={t('resourceTitlePlaceholder')}
         className="w-full px-3 py-2 rounded-xl text-[13px] border-0 outline-none"
         style={{ background: 'var(--badge-bg)', color: 'var(--text-primary)' }}
       />
@@ -126,9 +118,7 @@ export default function AddResourceModal({ defaultCourseId = 'cs301' }) {
         <span className="truncate">
           {fileObj
             ? `${fileObj.name} (${Math.max(1, Math.round(fileObj.size / 1024))} KB)`
-            : isUr
-              ? 'یا مقامی فائل منسلک کریں (PDF / MD / TXT)'
-              : 'Or attach local file metadata (PDF, MD, Slides...)'}
+            : t('attachFile')}
         </span>
         <input type="file" onChange={handleFileChange} className="hidden" />
         <i className="hgi hgi-stroke hgi-upload-01 ico-sm shrink-0" />
@@ -154,14 +144,14 @@ export default function AddResourceModal({ defaultCourseId = 'cs301' }) {
           className="px-3 py-2 rounded-xl text-[12.5px] border-0 outline-none"
           style={{ background: 'var(--badge-bg)', color: 'var(--text-primary)' }}
         >
-          <option value="pdf">PDF / Paper</option>
-          <option value="video">Video</option>
-          <option value="link">Article / Link</option>
-          <option value="slides">Slides</option>
-          <option value="code">Code / Repo</option>
-          <option value="book">Book / Chapter</option>
-          <option value="audio">Audio / Podcast</option>
-          <option value="note">Note</option>
+          <option value="pdf">{t('typePdfPaper')}</option>
+          <option value="video">{t('typeVideo')}</option>
+          <option value="link">{t('typeArticleLink')}</option>
+          <option value="slides">{t('typeSlides')}</option>
+          <option value="code">{t('typeCodeRepo')}</option>
+          <option value="book">{t('typeBookChapter')}</option>
+          <option value="audio">{t('typeAudioPodcast')}</option>
+          <option value="note">{t('typeNote')}</option>
         </select>
       </div>
 
@@ -170,7 +160,7 @@ export default function AddResourceModal({ defaultCourseId = 'cs301' }) {
           type="text"
           value={due}
           onChange={(e) => setDue(e.target.value)}
-          placeholder={isUr ? 'تاریخ' : 'Deadline'}
+          placeholder={t('deadline')}
           className="px-3 py-2 rounded-xl text-[12px] border-0 outline-none"
           style={{ background: 'var(--badge-bg)', color: 'var(--text-primary)' }}
         />
@@ -198,17 +188,17 @@ export default function AddResourceModal({ defaultCourseId = 'cs301' }) {
         rows={2}
         value={notes}
         onChange={(e) => setNotes(e.target.value)}
-        placeholder={isUr ? 'اہم نکات (فلیش کارڈز کے لیے بھی استعمال ہوں گے)...' : 'Key takeaways (also powers Sora Flashcards)...'}
+        placeholder={t('takeawaysFlashcards')}
         className="w-full px-3 py-2 rounded-xl text-[12.5px] border-0 outline-none resize-none"
         style={{ background: 'var(--badge-bg)', color: 'var(--text-primary)' }}
       />
 
       <div className="flex justify-end gap-2 pt-1">
         <button type="button" onClick={closeModal} className="toolbar-pill">
-          {isUr ? 'منسوخ' : 'Cancel'}
+          {t('cancel')}
         </button>
         <button type="submit" className="toolbar-pill btn-primary">
-          {isUr ? 'محفوظ کریں' : 'Save Resource'}
+          {t('saveResource')}
         </button>
       </div>
     </form>

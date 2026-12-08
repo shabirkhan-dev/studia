@@ -17,7 +17,7 @@ const COLOR_MAP = {
 };
 
 export default function StudyBlockModal({ block, weekKey, defaultDayIdx = 0, defaultStart = 9 }) {
-  const { state, setState, isUr, courseName } = useLibrary();
+  const { state, setState, t, courseName } = useLibrary();
   const { closeModal, showToast } = useUI();
 
   const isEdit = Boolean(block);
@@ -27,9 +27,7 @@ export default function StudyBlockModal({ block, weekKey, defaultDayIdx = 0, def
   const [start, setStart] = useState(block ? block.start : defaultStart);
   const [end, setEnd] = useState(block ? block.end : Math.min(19, defaultStart + 1));
 
-  const dayLabels = isUr
-    ? ['پیر', 'منگل', 'بدھ', 'جمعرات', 'جمعہ']
-    : ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+  const dayLabels = [t('dayMon'), t('dayTue'), t('dayWed'), t('dayThu'), t('dayFri')];
 
   const unmastered = state.resources.filter((r) => !r.mastered).slice(0, 8);
 
@@ -44,18 +42,18 @@ export default function StudyBlockModal({ block, weekKey, defaultDayIdx = 0, def
         ...prev,
         schedule: prev.schedule.map((ev) =>
           ev.id === block.id
-            ? { ...ev, title: title.trim() || 'Study Block', courseId: course?.id, dayIdx, start, end: safeEnd, color }
+            ? { ...ev, title: title.trim() || t('addStudyBlock'), courseId: course?.id, dayIdx, start, end: safeEnd, color }
             : ev
         ),
       }));
       closeModal();
-      showToast(isUr ? 'اسٹڈی بلاک اپ ڈیٹ ہو گیا' : 'Updated study block');
+      showToast(t('toastBlockUpdated'));
     } else {
       const newBlock = {
         id: 'se_' + Date.now(),
         weekKey,
         courseId: course?.id,
-        title: title.trim() || (isUr ? 'اسٹڈی بلاک' : 'Study Block'),
+        title: title.trim() || t('addStudyBlock'),
         dayIdx,
         start,
         end: safeEnd,
@@ -63,7 +61,7 @@ export default function StudyBlockModal({ block, weekKey, defaultDayIdx = 0, def
       };
       setState((prev) => ({ ...prev, schedule: [...prev.schedule, newBlock] }));
       closeModal();
-      showToast(isUr ? 'نیا اسٹڈی بلاک شامل کر دیا گیا' : 'Added study block');
+      showToast(t('toastBlockAdded'));
     }
   };
 
@@ -75,9 +73,9 @@ export default function StudyBlockModal({ block, weekKey, defaultDayIdx = 0, def
       schedule: prev.schedule.filter((ev) => ev.id !== block.id),
     }));
     closeModal();
-    showToast(isUr ? 'اسٹڈی بلاک حذف کر دیا گیا' : 'Removed study block', () => {
+    showToast(t('toastBlockRemoved'), () => {
       setState((prev) => ({ ...prev, schedule: [...prev.schedule, removed] }));
-      showToast(isUr ? 'بحال کر دیا گیا' : 'Restored study block');
+      showToast(t('toastBlockRestored'));
     });
   };
 
@@ -85,7 +83,7 @@ export default function StudyBlockModal({ block, weekKey, defaultDayIdx = 0, def
     <form onSubmit={handleSubmit} className="p-5 flex flex-col gap-3">
       <div className="flex items-center justify-between">
         <h3 className="text-[15px] font-heading">
-          {isEdit ? (isUr ? 'اسٹڈی بلاک ترمیم' : 'Edit Study Block') : isUr ? 'نیا اسٹڈی بلاک' : 'New Study Block'}
+          {isEdit ? t('editStudyBlock') : t('newStudyBlock')}
         </h3>
         <button type="button" onClick={closeModal} className="icon-btn">
           <i className="hgi hgi-stroke hgi-cancel-01 ico-sm" />
@@ -97,7 +95,7 @@ export default function StudyBlockModal({ block, weekKey, defaultDayIdx = 0, def
         type="text"
         value={title}
         onChange={(e) => setTitle(e.target.value)}
-        placeholder={isUr ? 'عنوان (مثلاً باب 5 کی دہرائی)' : 'Title (e.g. DP Lecture Review)'}
+        placeholder={t('blockTitlePlaceholder')}
         className="w-full px-3 py-2 rounded-xl text-[13px] border-0 outline-none"
         style={{ background: 'var(--badge-bg)', color: 'var(--text-primary)' }}
       />
@@ -115,7 +113,7 @@ export default function StudyBlockModal({ block, weekKey, defaultDayIdx = 0, def
           className="w-full px-3 py-2 rounded-xl text-[12px] border-0 outline-none"
           style={{ background: 'var(--badge-bg)', color: 'var(--text-secondary)' }}
         >
-          <option value="">{isUr ? 'یا کسی سبق کا انتخاب کریں...' : 'Or pick from unmastered resources...'}</option>
+          <option value="">{t('unmasteredPicker')}</option>
           {unmastered.map((r) => (
             <option key={r.id} value={r.id}>
               {r.title}
@@ -154,7 +152,7 @@ export default function StudyBlockModal({ block, weekKey, defaultDayIdx = 0, def
 
       <div className="grid grid-cols-2 gap-2.5">
         <label className="flex flex-col gap-1 text-[11px]" style={{ color: 'var(--text-muted)' }}>
-          <span>{isUr ? 'شروع' : 'Start'}</span>
+          <span>{t('start')}</span>
           <select
             value={start}
             onChange={(e) => {
@@ -174,7 +172,7 @@ export default function StudyBlockModal({ block, weekKey, defaultDayIdx = 0, def
         </label>
 
         <label className="flex flex-col gap-1 text-[11px]" style={{ color: 'var(--text-muted)' }}>
-          <span>{isUr ? 'اختتام' : 'End'}</span>
+          <span>{t('end')}</span>
           <select
             value={end}
             onChange={(e) => setEnd(Number(e.target.value))}
@@ -198,17 +196,17 @@ export default function StudyBlockModal({ block, weekKey, defaultDayIdx = 0, def
             className="inline-flex items-center gap-1 text-[12px] font-heading text-[#f23843] px-2.5 py-1.5 rounded-lg bg-[#f23843]/12 border-0 cursor-pointer"
           >
             <i className="hgi hgi-stroke hgi-delete-02 ico-sm" />
-            <span>{isUr ? 'حذف کریں' : 'Delete'}</span>
+            <span>{t('deleteBtn')}</span>
           </button>
         ) : (
           <span />
         )}
         <div className="flex items-center gap-2">
           <button type="button" onClick={closeModal} className="toolbar-pill">
-            {isUr ? 'منسوخ' : 'Cancel'}
+            {t('cancel')}
           </button>
           <button type="submit" className="toolbar-pill btn-primary">
-            {isEdit ? (isUr ? 'محفوظ کریں' : 'Save Changes') : isUr ? 'شامل کریں' : 'Add Block'}
+            {isEdit ? t('saveChanges') : t('addBlock')}
           </button>
         </div>
       </div>

@@ -6,7 +6,7 @@ import { formatCitation } from '@/features/studio/utils/citations';
 import { copyText } from '@/shared/utils/helpers';
 
 export default function StudyReaderPane() {
-  const { state, isUr, t, getCourse, courseName, updateResource } = useLibrary();
+  const { state, isRtl, t, getCourse, courseName, updateResource } = useLibrary();
   const { studyResourceId, closeStudyPane, showToast } = useUI();
 
   const [paneWidth, setPaneWidth] = useState(null);
@@ -68,7 +68,7 @@ export default function StudyReaderPane() {
       setSecs((prev) => {
         if (prev > 1) return prev - 1;
         setRunning(false);
-        showToast('Focus sprint complete!');
+        showToast(t('focusComplete'));
         return 0;
       });
     }, 1000);
@@ -78,13 +78,13 @@ export default function StudyReaderPane() {
         timerRef.current = null;
       }
     };
-  }, [running, showToast]);
+  }, [running, showToast, t]);
 
   const handlePointerDown = (e) => {
     e.preventDefault();
     setDragging(true);
     const onMove = (ev) => {
-      const w = isUr ? ev.clientX : window.innerWidth - ev.clientX;
+      const w = isRtl ? ev.clientX : window.innerWidth - ev.clientX;
       setPaneWidth(Math.max(320, Math.min(window.innerWidth * 0.62, w)));
     };
     const onUp = () => {
@@ -99,8 +99,8 @@ export default function StudyReaderPane() {
   if (!resource) {
     return (
       <>
-        <div id="split-resizer" className="split-resizer hidden" title="Drag to resize study pane" />
-        <aside id="study-pane" className="study-pane hidden" aria-label="Split-pane study reader" />
+        <div id="split-resizer" className="split-resizer hidden" title={t('tipDragResize')} />
+        <aside id="study-pane" className="study-pane hidden" aria-label={t('tipReaderA11y')} />
       </>
     );
   }
@@ -114,13 +114,13 @@ export default function StudyReaderPane() {
       <div
         id="split-resizer"
         className={`split-resizer ${dragging ? 'dragging' : ''}`}
-        title="Drag to resize study pane"
+        title={t('tipDragResize')}
         onPointerDown={handlePointerDown}
       />
       <aside
         id="study-pane"
         className="study-pane"
-        aria-label="Split-pane study reader"
+        aria-label={t('tipReaderA11y')}
         style={paneWidth ? { width: `${paneWidth}px` } : undefined}
       >
         <div
@@ -136,7 +136,7 @@ export default function StudyReaderPane() {
               <bdi dir="auto">{resource.title}</bdi>
             </h3>
           </div>
-          <button type="button" onClick={closeStudyPane} className="icon-btn shrink-0" title="Close reader (Esc)">
+          <button type="button" onClick={closeStudyPane} className="icon-btn shrink-0" title={t('tipCloseReader')}>
             <i className="hgi hgi-stroke hgi-cancel-01 ico-sm" />
           </button>
         </div>
@@ -178,7 +178,7 @@ export default function StudyReaderPane() {
                 >
                   <span className="truncate">{storedFile.name}</span>
                   <a href={blobUrl} download={storedFile.name} className="text-[#0386fc] font-heading no-underline shrink-0">
-                    Download
+                    {t('download')}
                   </a>
                 </div>
               </div>
@@ -193,7 +193,7 @@ export default function StudyReaderPane() {
               >
                 <span className="truncate font-heading">{storedFile.name}</span>
                 <a href={blobUrl} download={storedFile.name} className="text-[#0386fc] font-heading no-underline shrink-0">
-                  Download
+                  {t('download')}
                 </a>
               </div>
             )
@@ -218,20 +218,20 @@ export default function StudyReaderPane() {
                 updateResource(resource.id, { progress: val, mastered: val === 100 });
               }}
               className="ui-slider"
-              aria-label="Reading progress"
+              aria-label={t('tipReadingProgress')}
             />
           </div>
 
           <div className="flex flex-col gap-1.5 flex-1">
             <div className="flex items-center justify-between text-[12px]">
               <span style={{ color: 'var(--text-muted)' }}>
-                {isUr ? 'اہم نکات (فلیش کارڈ جواب)' : 'Key Takeaways (Powers Sora Flashcards)'}
+                {t('takeawaysLabel')}
               </span>
               <button
                 type="button"
                 onClick={() => {
                   copyText(formatCitation(resource, c, state.term, 'apa'));
-                  showToast('Copied APA citation');
+                  showToast(t('toastCitationCopied'));
                 }}
                 className="text-[11px] font-heading text-[#0386fc] bg-transparent border-0 cursor-pointer"
               >
@@ -244,7 +244,7 @@ export default function StudyReaderPane() {
               onChange={(e) => updateResource(resource.id, { notes: e.target.value })}
               className="reading-prose w-full p-3.5 rounded-xl text-[13px] border-0 outline-none resize-none flex-1"
               style={{ background: 'var(--badge-bg)', color: 'var(--text-primary)' }}
-              placeholder="Write key takeaways while studying..."
+              placeholder={t('takeawaysPlaceholder')}
             />
           </div>
         </div>

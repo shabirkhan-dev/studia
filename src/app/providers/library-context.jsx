@@ -15,7 +15,11 @@ export function LibraryProvider({ children }) {
   const isRtl = state.lang === 'ur' || state.lang === 'ar';
 
   const t = useCallback(
-    (key) => (I18N[state.lang] && I18N[state.lang][key]) || I18N.en[key] || key,
+    (key, vars) => {
+      const raw = (I18N[state.lang] && I18N[state.lang][key]) || I18N.en[key] || key;
+      if (!vars) return raw;
+      return raw.replace(/\{(\w+)\}/g, (_, name) => (vars[name] ?? ''));
+    },
     [state.lang]
   );
 
@@ -121,7 +125,7 @@ export function LibraryProvider({ children }) {
       const newSession = {
         id: 'ss_' + Date.now(),
         dateIso: toIsoDate(now),
-        date: formatSessionDateLabel(now),
+        date: formatSessionDateLabel(now, state.lang),
         range: formatSessionRange(durationMins, now),
         duration: durationMins >= 60 ? formatDuration(durationMins) : `${durationMins}m`,
         minutes: durationMins,
@@ -136,7 +140,7 @@ export function LibraryProvider({ children }) {
         studySessions: [newSession, ...prev.studySessions],
       };
     });
-  }, []);
+  }, [state.lang]);
 
   const cycleFlag = useCallback(
     (id) => {

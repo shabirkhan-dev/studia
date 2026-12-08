@@ -8,6 +8,8 @@
 [![Vite 5](https://img.shields.io/badge/Vite-5-646cff?logo=vite&logoColor=white)](https://vite.dev)
 [![Bun](https://img.shields.io/badge/Bun-1.4-f9f1e1?logo=bun&logoColor=black)](https://bun.sh)
 
+**Live demo:** https://shabirkhan-dev.github.io/studia/
+
 ## What it does
 
 - **Offline-first PWA** — installs on iOS, Android and desktop; the service worker caches the app shell and IndexedDB stores PDFs, slides, images and audio locally.
@@ -63,6 +65,8 @@ The only third-party request on first load is Google Fonts; the service worker c
 bun run build
 # upload dist/
 ```
+
+The live demo is deployed from the `gh-pages` branch (static `dist/` output, served by GitHub Pages). Rebuild, then push the new `dist/` to that branch to update it. Switching to an Actions workflow later makes this automatic on every push to `main`.
 
 ## License
 

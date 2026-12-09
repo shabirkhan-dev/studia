@@ -2,7 +2,8 @@ import React, { useEffect, useRef } from 'react';
 import { useLibrary } from '@/app/providers/library-context';
 import { useUI } from '@/app/providers/ui-context';
 import { createDefaultState } from '@/shared/data/defaults';
-import { parseBibTeX, parseBookmarksHTML } from '@/features/backup/utils/importers';
+import { parseBackupPayload, parseBibTeX, parseBookmarksHTML } from '@/features/backup/utils/importers';
+import { base64ToBlob, idbClearAllFiles, idbPutFile } from '@/features/library/utils/file-db';
 import { sanitizeLibraryState } from '@/shared/utils/state-sanitizer';
 import AddResourceModal from '@/features/library/components/add-resource-modal';
 import AddCourseModal from '@/features/library/components/add-course-modal';
@@ -83,17 +84,37 @@ export default function ModalHost() {
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = () => {
+    reader.onload = async () => {
       try {
         const parsed = JSON.parse(reader.result);
-        const sanitizedState = sanitizeLibraryState(parsed, createDefaultState());
-        if (sanitizedState) {
-          setState(sanitizedState);
-          showToast(t('toastImported', { n: sanitizedState.resources.length }));
-        } else {
+        const payload = parseBackupPayload(parsed);
+        const sanitizedState = payload
+          ? sanitizeLibraryState(payload.state, createDefaultState())
+          : null;
+        if (!sanitizedState) {
           showToast(t('errInvalidBackup'));
+          return;
         }
+        // Restore attached files together with the state. Legacy backups
+        // carry no files, so clear IndexedDB first: stale blobs under the
+        // same ids must never render under an imported resource's title.
+        try {
+          await idbClearAllFiles();
+          for (const file of payload.files) {
+            const blob = base64ToBlob(file.data, file.type);
+            await idbPutFile(
+              file.id,
+              new File([blob], file.name || file.id, { type: file.type || blob.type })
+            );
+          }
+        } catch (restoreError) {
+          console.error('Studia: restoring attached files from backup failed.', restoreError);
+          showToast(t('errFileLoad'));
+        }
+        setState(sanitizedState);
+        showToast(t('toastImported', { n: sanitizedState.resources.length }));
       } catch (err) {
+        console.error('Studia: backup import failed.', err);
         showToast(t('errJsonParse'));
       }
     };

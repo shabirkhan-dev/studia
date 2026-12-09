@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://studia.rabtx.dev/sitemap.xml

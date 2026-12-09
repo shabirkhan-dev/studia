@@ -15,9 +15,12 @@ export function initPWA() {
     listeners.forEach((fn) => fn(false));
   });
 
-  if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+  // Service workers require a secure context (https, localhost, or 127.0.0.1).
+  if ('serviceWorker' in navigator && window.isSecureContext) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+      navigator.serviceWorker.register('./sw.js').catch((error) => {
+        console.error('Studia: service worker registration failed; offline mode may be unavailable.', error);
+      });
     });
   }
 }

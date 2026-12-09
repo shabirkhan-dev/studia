@@ -287,7 +287,8 @@
   "errCover": "Could not apply that cover image",
   "confirmCleanVault": "Clean the whole vault? This deletes all courses, resources, notes and attached files on this device and cannot be undone. Export a backup first if unsure.",
   "confirmLoadDemo": "Replace your current vault with the demo library? Your current courses, resources, notes and attached files on this device will be removed. Export a backup first if unsure.",
-  "backupFilesNote": "Note: this JSON backup does not include attached PDF/slide files stored in IndexedDB — keep this device's data or re-attach files after moving browsers.",
+  "backupFilesNote": "Backups include attached files stored on this device (PDFs, slides, audio) so a restore on another browser keeps them. Very large libraries produce large backup files.",
+  "storageUsage": "Storage on this device",
   "flipBackCard": "Flip back",
   "copyFailed": "Copy failed — select the text and copy manually"
 }

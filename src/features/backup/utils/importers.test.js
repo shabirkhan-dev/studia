@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { parseBibTeX } from './importers';
+import { buildBackupPayload, parseBackupPayload, parseBibTeX } from './importers';
 
 describe('parseBibTeX', () => {
   test('extracts title, authors, year, and DOI URL from BibTeX entries', () => {
@@ -29,5 +29,34 @@ describe('parseBibTeX', () => {
     const entries = parseBibTeX(raw);
     expect(entries).toHaveLength(1);
     expect(entries[0].url).toBe('');
+  });
+});
+
+describe('backup payload (v2 envelope with files + legacy plain state)', () => {
+  test('round-trips the v2 envelope and filters malformed file entries', () => {
+    const state = { courses: [], resources: [] };
+    const payload = buildBackupPayload(state, [
+      { id: 'r1', name: 'a.pdf', type: 'application/pdf', data: 'QUJD' },
+      { id: '', data: 'missing-id' },
+      { id: 'r2' },
+      null,
+    ]);
+    const parsed = parseBackupPayload(payload);
+    expect(parsed.state).toBe(state);
+    // buildBackupPayload keeps entries as given; parse filters them.
+    expect(parsed.files).toEqual([{ id: 'r1', name: 'a.pdf', type: 'application/pdf', data: 'QUJD' }]);
+  });
+
+  test('accepts legacy plain-state backups with no files', () => {
+    const legacy = { courses: [{ id: 'c1' }], resources: [] };
+    expect(parseBackupPayload(legacy)).toEqual({ state: legacy, files: [] });
+  });
+
+  test('rejects unusable payloads', () => {
+    expect(parseBackupPayload(null)).toBeNull();
+    expect(parseBackupPayload('junk')).toBeNull();
+    expect(parseBackupPayload([1, 2])).toBeNull();
+    expect(parseBackupPayload({ app: 'studia-backup', files: [] })).toBeNull();
+    expect(parseBackupPayload({ resources: [] })).toBeNull();
   });
 });

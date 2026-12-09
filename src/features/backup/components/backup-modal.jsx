@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useLibrary } from '@/app/providers/library-context';
 import { useUI } from '@/app/providers/ui-context';
-import { getBookmarkletCode } from '@/features/backup/utils/importers';
+import { buildBackupPayload, getBookmarkletCode } from '@/features/backup/utils/importers';
+import { blobToBase64, idbGetAllFiles } from '@/features/library/utils/file-db';
 import { copyText, downloadFile } from '@/shared/utils/helpers';
 import { promptInstallApp, subscribeInstallReady } from '@/app/pwa/register-sw';
 
@@ -14,9 +15,57 @@ export default function BackupModal({ onTriggerJsonImport, onTriggerBibImport, o
     : state.activeCourseId;
   const [targetCourse, setTargetCourse] = useState(defaultTarget);
   const [canInstall, setCanInstall] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
+  const [storageText, setStorageText] = useState('');
   const bmCode = getBookmarkletCode();
 
   useEffect(() => subscribeInstallReady(setCanInstall), []);
+
+  useEffect(() => {
+    let cancelled = false;
+    navigator.storage?.estimate?.().then(
+      ({ usage = 0, quota = 0 }) => {
+        if (!cancelled && quota > 0) {
+          setStorageText(`${(usage / 1048576).toFixed(1)} / ${(quota / 1048576).toFixed(0)} MB`);
+        }
+      },
+      (error) => console.error('Studia: could not read storage estimate.', error)
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const handleDownloadBackup = async () => {
+    if (isExporting) return;
+    setIsExporting(true);
+    try {
+      const records = await idbGetAllFiles();
+      const files = [];
+      for (const record of records) {
+        if (!record?.blob) continue;
+        try {
+          files.push({
+            id: record.id,
+            name: record.name || record.id,
+            type: record.type || record.blob.type || '',
+            data: await blobToBase64(record.blob),
+          });
+        } catch (e) {
+          console.error('Studia: skipping unreadable attached file in backup.', record.id, e);
+        }
+      }
+      downloadFile(
+        'studia_library_backup.json',
+        JSON.stringify(buildBackupPayload(state, files), null, 2),
+        'application/json'
+      );
+      showToast(t('toastBackupDownloaded'));
+      closeModal();
+    } finally {
+      setIsExporting(false);
+    }
+  };
 
   const handleInstall = async () => {
     const accepted = await promptInstallApp();
@@ -55,11 +104,8 @@ export default function BackupModal({ onTriggerJsonImport, onTriggerBibImport, o
         <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
-            onClick={() => {
-              downloadFile('studia_library_backup.json', JSON.stringify(state, null, 2));
-              showToast(t('toastBackupDownloaded'));
-              closeModal();
-            }}
+            disabled={isExporting}
+            onClick={handleDownloadBackup}
             className="toolbar-pill btn-primary justify-center h-[34px]"
           >
             <i className="hgi hgi-stroke hgi-download-01 ico-sm" />
@@ -164,6 +210,12 @@ export default function BackupModal({ onTriggerJsonImport, onTriggerBibImport, o
         <span className="text-[11.5px]" style={{ color: 'var(--text-muted)' }}>
           <bdi className="num">{state.resources.length}</bdi> {t('resourceUnit')} ·{' '}
           <bdi className="num">{state.courses.length}</bdi> {t('courses')}
+          {storageText && (
+            <>
+              {' · '}
+              {t('storageUsage')}: <bdi className="num">{storageText}</bdi>
+            </>
+          )}
         </span>
         <div className="flex items-center gap-3">
           <button

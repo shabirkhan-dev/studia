@@ -8,6 +8,37 @@ export function getBookmarkletCode() {
   return `javascript:(function(){window.open(${JSON.stringify(`${base}?add_url=`)}+encodeURIComponent(location.href)+'&add_title='+encodeURIComponent(document.title),'_blank');})();`;
 }
 
+const MAX_BACKUP_FILES = 500;
+
+export function buildBackupPayload(state, files = []) {
+  return {
+    app: 'studia-backup',
+    version: 2,
+    exportedAt: new Date().toISOString(),
+    state,
+    files,
+  };
+}
+
+/**
+ * Accepts both the v2 envelope ({ app, version, state, files }) and legacy
+ * plain-state exports (the state object itself, no attached files).
+ * Returns { state, files } or null when the shape is unusable.
+ */
+export function parseBackupPayload(parsed) {
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+  if (parsed.app === 'studia-backup' && parsed.state && typeof parsed.state === 'object') {
+    const files = Array.isArray(parsed.files)
+      ? parsed.files
+          .filter((file) => file && typeof file.id === 'string' && file.id && typeof file.data === 'string')
+          .slice(0, MAX_BACKUP_FILES)
+      : [];
+    return { state: parsed.state, files };
+  }
+  if (Array.isArray(parsed.courses)) return { state: parsed, files: [] };
+  return null;
+}
+
 export function parseBibTeX(raw) {
   const entries = [];
   const blocks = raw.split(/@[a-zA-Z]+\s*\{/g).slice(1);

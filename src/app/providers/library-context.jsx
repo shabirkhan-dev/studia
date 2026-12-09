@@ -51,17 +51,38 @@ export function LibraryProvider({ children }) {
     typeof window !== 'undefined' && isBlankPreviewSearch(window.location.search)
   );
 
-  // Persist domain state to localStorage. Failures (quota, private mode)
-  // are surfaced instead of silently reverting work on reload.
-  useEffect(() => {
+  // Persist domain state to localStorage, debounced: typing in notes
+  // otherwise re-stringifies and rewrites the whole vault per keystroke.
+  // The pending write is flushed on pagehide/unmount so closing the tab
+  // inside the debounce window does not lose the last change. Failures
+  // (quota, private mode) are surfaced instead of silently reverting work.
+  const latestStateRef = useRef(state);
+  const persistLatestState = useCallback(() => {
     if (isBlankPreviewRef.current) return;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(latestStateRef.current));
     } catch (e) {
       console.error('Studia: failed to persist library state.', e);
       window.dispatchEvent(new CustomEvent('studia:persist-failed'));
     }
-  }, [state]);
+  }, []);
+
+  useEffect(() => {
+    latestStateRef.current = state;
+    const timer = setTimeout(persistLatestState, 300);
+    return () => clearTimeout(timer);
+  }, [state, persistLatestState]);
+
+  useEffect(() => {
+    const flush = () => persistLatestState();
+    window.addEventListener('pagehide', flush);
+    window.addEventListener('beforeunload', flush);
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      window.removeEventListener('beforeunload', flush);
+      flush();
+    };
+  }, [persistLatestState]);
 
   // Sync <html> lang/dir, body.dark, and mobile PWA theme-color
   useEffect(() => {

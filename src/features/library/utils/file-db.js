@@ -68,6 +68,31 @@ export async function idbDeleteFile(id) {
   return deleted === false ? false : true;
 }
 
+export async function idbGetAllFiles() {
+  const files = await runStoreOperation('readonly', (store) => store.getAll(), []);
+  return Array.isArray(files) ? files : [];
+}
+
+export function blobToBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(reader.error || new Error('Could not read attached file'));
+    reader.onload = () => {
+      const result = String(reader.result || '');
+      const commaIndex = result.indexOf(',');
+      resolve(commaIndex >= 0 ? result.slice(commaIndex + 1) : result);
+    };
+    reader.readAsDataURL(blob);
+  });
+}
+
+export function base64ToBlob(base64, type) {
+  const binary = atob(String(base64 || ''));
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+  return new Blob([bytes], { type: type || 'application/octet-stream' });
+}
+
 export async function idbClearAllFiles() {
   const cleared = await runStoreOperation('readwrite', (store) => store.clear(), false);
   return cleared === false ? false : true;

@@ -14,7 +14,7 @@
       --grid-line: #ececef;
       --text-primary: #1c1b22;
       --text-secondary: #62606e;
-      --text-muted: #8f8d9c;
+      --text-muted: #6e6c7a;
       --accent-blue: #0386fc;
       --accent-blue-hover: #0275dc;
       --accent-red: #f23843;
@@ -63,7 +63,7 @@
       --grid-line: rgba(255, 255, 255, 0.065);
       --text-primary: #f2f2f5;
       --text-secondary: #a1a1ad;
-      --text-muted: #70707c;
+      --text-muted: #8b8b98;
       --pill-bg: #1c1c20;
       --pill-hover: #25252b;
       --pill-border: rgba(255, 255, 255, 0.09);
@@ -85,6 +85,8 @@
       -ms-overflow-style: none;
     }
     *::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+    :focus-visible { outline: 2px solid rgba(3, 134, 252, 0.55); outline-offset: 2px; }
 
     html, body {
       margin: 0; padding: 0; height: 100%; width: 100%; overflow: hidden;

@@ -1,11 +1,27 @@
 // Bump this version whenever the app shell or caching rules change so
 // installed PWAs drop stale caches on activate.
-const CACHE_NAME = 'studia-pwa-v2';
-const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
+const CACHE_NAME = 'studia-pwa-v4';
+// The build injects hashed JS/CSS asset URLs at the __PRECACHE__ token
+// (see the studia-precache-sw plugin in vite.config.js) so the very first
+// visit leaves a fully offline-capable shell, not just HTML + icons.
+const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon.svg' /*__PRECACHE__*/];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)).catch(() => {})
+    (async () => {
+      const cache = await caches.open(CACHE_NAME);
+      // Cache each shell asset independently: one 404 must not abort the
+      // whole install (cache.addAll is atomic), and failures are logged so
+      // a broken offline shell is observable instead of silent.
+      const results = await Promise.allSettled(APP_SHELL.map((url) => cache.add(url)));
+      results.forEach((result, index) => {
+        if (result.status === 'rejected') {
+          console.error(`Studia SW: failed to cache app-shell asset ${APP_SHELL[index]}`, result.reason);
+        }
+      });
+    })().catch((error) => {
+      console.error('Studia SW: app-shell caching failed during install', error);
+    })
   );
   self.skipWaiting();
 });

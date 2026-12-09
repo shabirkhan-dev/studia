@@ -5,7 +5,7 @@ export function getBookmarkletCode() {
     window.location.origin && window.location.origin !== 'null'
       ? window.location.origin + window.location.pathname
       : 'https://studia.rabtx.dev/';
-  return `javascript:(function(){window.open('${base}?add_url='+encodeURIComponent(location.href)+'&add_title='+encodeURIComponent(document.title),'_blank');})();`;
+  return `javascript:(function(){window.open(${JSON.stringify(`${base}?add_url=`)}+encodeURIComponent(location.href)+'&add_title='+encodeURIComponent(document.title),'_blank');})();`;
 }
 
 export function parseBibTeX(raw) {
@@ -21,9 +21,10 @@ export function parseBibTeX(raw) {
     const url = sanitizeUrl(urlM ? urlM[1] : doiM ? `https://doi.org/${doiM[1].trim()}` : '');
     const notes = [authorM ? `Authors: ${authorM[1].trim()}` : '', yearM ? `Year: ${yearM[1]}` : '']
       .filter(Boolean)
-      .join(' · ');
+      .join(' · ')
+      .slice(0, 500);
     entries.push({
-      title: titleM[1].replace(/[{}]/g, '').trim(),
+      title: titleM[1].replace(/[{}]/g, '').trim().slice(0, 200),
       url,
       type: 'pdf',
       notes,
@@ -38,7 +39,7 @@ export function parseBookmarksHTML(raw) {
   const links = [...doc.querySelectorAll('a[href]')];
   return links
     .filter((a) => /^https?:\/\//i.test(a.getAttribute('href')))
-    .slice(0, 60)
+    .slice(0, 2000)
     .map((a) => {
       const url = sanitizeUrl(a.getAttribute('href'));
       const low = url.toLowerCase();

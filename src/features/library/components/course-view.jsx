@@ -6,7 +6,8 @@ import CourseHero from '@/features/library/components/course-hero';
 import FilterToolbar from '@/features/library/components/filter-toolbar';
 import ResourceRow from '@/features/library/components/resource-row';
 import ResourceGridCard from '@/features/library/components/resource-grid-card';
-import { translateTerm } from '@/shared/utils/helpers';
+import { createId, translateTerm } from '@/shared/utils/helpers';
+import { formatSessionDateLabel } from '@/shared/utils/dates';
 
 export default function CourseView() {
   const { state, setState, t, getCourse } = useLibrary();
@@ -50,10 +51,10 @@ export default function CourseView() {
   }
 
   const courseNotes = isSmart ? state.notes : state.notes.filter((n) => n.courseId === cid);
-  const defaultAddCourseId = isSmart ? 'cs301' : cid;
+  const defaultAddCourseId = isSmart ? state.courses[0]?.id || 'general' : cid;
 
   const handleAddCourseNote = () => {
-    const nid = 'sn_' + Date.now();
+    const nid = createId('sn');
     setState((prev) => ({
       ...prev,
       notes: [
@@ -61,7 +62,7 @@ export default function CourseView() {
           id: nid,
           title: t('untitledNote'),
           courseId: defaultAddCourseId,
-          updated: t('justNow'),
+          updated: formatSessionDateLabel(new Date(), state.lang),
           body: '',
         },
         ...prev.notes,

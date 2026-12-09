@@ -4,7 +4,7 @@ import { computeSM2 } from '@/features/studio/utils/sm2';
 import { idbDeleteFile } from '@/features/library/utils/file-db';
 import { getMondayOfWeek, toIsoDate } from '@/shared/utils/dates';
 import { useLibrary } from '@/app/providers/library-context';
-import { sanitizeUrl } from '@/shared/utils/helpers';
+import { createId, getRemainingSeconds, sanitizeUrl } from '@/shared/utils/helpers';
 
 const UIContext = createContext(null);
 
@@ -45,8 +45,11 @@ export function UIProvider({ children }) {
     running: false,
     totalSec: 25 * 60,
     remainSec: 25 * 60,
+    endsAt: null,
     courseId: state.courses[0]?.id || 'cs301',
   });
+  const focusTimerRef = useRef(focusTimer);
+  const lastPersistToastAtRef = useRef(0);
 
   useEffect(() => {
     const onResize = () => setIsMobile(window.innerWidth <= 820);
@@ -104,7 +107,7 @@ export function UIProvider({ children }) {
             ? fallbackCourse
             : prev.activeCourseId;
           const newRes = {
-            id: 'r_qc_' + Date.now(),
+            id: createId('r_qc'),
             title: addTitle,
             courseId: cid,
             type,
@@ -119,7 +122,9 @@ export function UIProvider({ children }) {
             progress: 0,
             tags: ['#captured'],
             checklist: [],
-            notes: t('toastBookmarkletSaved'),
+            // Provenance text must not become flashcard content (Sora builds
+            // cards from any non-empty notes), so captured links start empty.
+            notes: '',
           };
           return { ...prev, resources: [newRes, ...prev.resources] };
         });
@@ -131,37 +136,71 @@ export function UIProvider({ children }) {
     } catch (e) {}
   }, [setState, showToast, t]);
 
-  // Focus timer ticking effect
+  useEffect(() => {
+    focusTimerRef.current = focusTimer;
+  }, [focusTimer]);
+
+  // Surface storage failures (quota/private mode) instead of letting work
+  // silently revert on reload. Throttled: persist retries on every change.
+  useEffect(() => {
+    const handlePersistFailed = () => {
+      const now = Date.now();
+      if (now - lastPersistToastAtRef.current < 30000) return;
+      lastPersistToastAtRef.current = now;
+      showToast(t('errPersistFailed'));
+    };
+    window.addEventListener('studia:persist-failed', handlePersistFailed);
+    return () => window.removeEventListener('studia:persist-failed', handlePersistFailed);
+  }, [showToast, t]);
+
+  // Deadline-based focus timer: remaining time derives from endsAt, so tab
+  // throttling/sleep cannot stretch a session. Completion side effects run
+  // outside any state updater (updaters must be pure / may run twice).
   useEffect(() => {
     if (!focusTimer.running) return;
-    const id = setInterval(() => {
-      setFocusTimer((prev) => {
-        if (prev.remainSec > 1) {
-          return { ...prev, remainSec: prev.remainSec - 1 };
-        }
-        const minsLogged = Math.max(1, Math.round(prev.totalSec / 60));
-        logStudySession(prev.courseId, minsLogged);
-        showToast(t('toastFocusDone', { n: minsLogged }));
-        return { ...prev, running: false, remainSec: 0 };
-      });
-    }, 1000);
+    const tick = () => {
+      const current = focusTimerRef.current;
+      if (!current.running || !current.endsAt) return;
+      const remaining = getRemainingSeconds(current.endsAt);
+      if (remaining > 0) {
+        setFocusTimer((prev) => (prev.running ? { ...prev, remainSec: remaining } : prev));
+        return;
+      }
+      setFocusTimer((prev) => ({ ...prev, running: false, remainSec: 0, endsAt: null }));
+      const minsLogged = Math.max(1, Math.round(current.totalSec / 60));
+      logStudySession(current.courseId, minsLogged);
+      showToast(t('toastFocusDone', { n: minsLogged }));
+    };
+    const id = setInterval(tick, 250);
+    tick();
     return () => clearInterval(id);
   }, [focusTimer.running, logStudySession, showToast, t]);
 
   const setFocusPreset = useCallback((mins) => {
-    setFocusTimer((prev) => ({ ...prev, running: false, totalSec: mins * 60, remainSec: mins * 60 }));
+    setFocusTimer((prev) => ({
+      ...prev,
+      running: false,
+      totalSec: mins * 60,
+      remainSec: mins * 60,
+      endsAt: null,
+    }));
   }, []);
 
   const setFocusCourse = useCallback((courseId) => {
-    setFocusTimer((prev) => ({ ...prev, courseId }));
+    // Changing course mid-session would misattribute the whole session.
+    setFocusTimer((prev) => (prev.running ? prev : { ...prev, courseId }));
   }, []);
 
   const toggleFocusTimer = useCallback(() => {
-    setFocusTimer((prev) => ({ ...prev, running: !prev.running }));
+    setFocusTimer((prev) => {
+      if (prev.running) return { ...prev, running: false, endsAt: null };
+      const remainSec = prev.remainSec > 0 ? prev.remainSec : prev.totalSec;
+      return { ...prev, running: true, remainSec, endsAt: Date.now() + remainSec * 1000 };
+    });
   }, []);
 
   const resetFocusTimer = useCallback(() => {
-    setFocusTimer((prev) => ({ ...prev, running: false, remainSec: prev.totalSec }));
+    setFocusTimer((prev) => ({ ...prev, running: false, remainSec: prev.totalSec, endsAt: null }));
   }, []);
 
   const hideInspector = useCallback(() => {
@@ -223,15 +262,18 @@ export function UIProvider({ children }) {
       setKbdFocusIndex(-1);
 
       if (pushHist) {
-        setNavHistory((prev) => {
-          const sliced = prev.slice(0, navIndex + 1);
-          const next = [...sliced, { mode, courseId: courseId !== null ? courseId : state.activeCourseId }];
-          setNavIndex(next.length - 1);
-          return next;
-        });
+        const entry = { mode, courseId: courseId !== null ? courseId : state.activeCourseId };
+        const currentEntry = navHistory[navIndex];
+        const isDuplicate =
+          currentEntry && currentEntry.mode === entry.mode && currentEntry.courseId === entry.courseId;
+        if (!isDuplicate) {
+          const nextHistory = [...navHistory.slice(0, navIndex + 1), entry];
+          setNavHistory(nextHistory);
+          setNavIndex(nextHistory.length - 1);
+        }
       }
     },
-    [navIndex, state.activeCourseId, setState]
+    [navIndex, navHistory, state.activeCourseId, setState]
   );
 
   const navBack = useCallback(() => {
@@ -333,7 +375,7 @@ export function UIProvider({ children }) {
         schedule: [
           ...prev.schedule,
           {
-            id: 'se_' + Date.now(),
+            id: createId('se'),
             weekKey: wk,
             courseId: resource.courseId,
             title: resource.title,
@@ -394,7 +436,7 @@ export function UIProvider({ children }) {
           ? fallbackCourse
           : state.activeCourseId;
         const newRes = {
-          id: 'r_' + Date.now(),
+          id: createId('r'),
           title: q.replace(/^https?:\/\//, '').slice(0, 48),
           courseId,
           type,
@@ -508,6 +550,8 @@ export function UIProvider({ children }) {
     switchView,
     navBack,
     navForward,
+    canNavBack: navIndex > 0,
+    canNavForward: navIndex < navHistory.length - 1,
     inspector,
     openInspector,
     hideInspector,

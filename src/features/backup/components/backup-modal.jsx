@@ -77,6 +77,9 @@ export default function BackupModal({ onTriggerJsonImport, onTriggerBibImport, o
             <span>{t('importJson')}</span>
           </button>
         </div>
+        <p className="text-[11px] leading-relaxed m-0" style={{ color: 'var(--text-muted)' }}>
+          {t('backupFilesNote')}
+        </p>
       </div>
 
       <div className="flex flex-col gap-2 pt-2.5" style={{ borderTop: '1px solid var(--divider)' }}>
@@ -142,9 +145,9 @@ export default function BackupModal({ onTriggerJsonImport, onTriggerBibImport, o
           </a>
           <button
             type="button"
-            onClick={() => {
-              copyText(bmCode);
-              showToast(t('toastBookmarkletCopied'));
+            onClick={async () => {
+              const copied = await copyText(bmCode);
+              showToast(copied ? t('toastBookmarkletCopied') : t('copyFailed'));
             }}
             className="toolbar-pill h-[32px] text-[11.5px]"
           >
@@ -165,7 +168,9 @@ export default function BackupModal({ onTriggerJsonImport, onTriggerBibImport, o
         <div className="flex items-center gap-3">
           <button
             type="button"
-            onClick={resetToCleanVault}
+            onClick={() => {
+              if (window.confirm(t('confirmCleanVault'))) resetToCleanVault();
+            }}
             className="text-[12px] font-heading bg-transparent border-0 cursor-pointer"
             style={{ color: 'var(--text-secondary)' }}
           >
@@ -173,7 +178,9 @@ export default function BackupModal({ onTriggerJsonImport, onTriggerBibImport, o
           </button>
           <button
             type="button"
-            onClick={resetToDemoVault}
+            onClick={() => {
+              if (window.confirm(t('confirmLoadDemo'))) resetToDemoVault();
+            }}
             className="text-[12px] font-heading text-[#f23843] bg-transparent border-0 cursor-pointer"
           >
             {t('loadDemo')}

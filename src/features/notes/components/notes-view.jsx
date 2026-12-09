@@ -1,6 +1,8 @@
 import React from 'react';
 import { useLibrary } from '@/app/providers/library-context';
 import EmptyState from '@/shared/components/empty-state';
+import { createId } from '@/shared/utils/helpers';
+import { formatSessionDateLabel } from '@/shared/utils/dates';
 
 export default function NotesView() {
   const { state, setState, t, getCourse } = useLibrary();
@@ -8,15 +10,16 @@ export default function NotesView() {
   const active = state.notes.find((n) => n.id === state.activeNoteId) || state.notes[0];
 
   const createNote = () => {
-    const nid = 'sn_' + Date.now();
+    const nid = createId('sn');
     setState((prev) => ({
       ...prev,
       notes: [
         {
           id: nid,
           title: t('newStudyNote'),
-          courseId: prev.courses[0]?.id || 'cs301',
-          updated: t('justNow'),
+          courseId: prev.courses[0]?.id || 'general',
+          // Real date label, not a perpetual "just now" string.
+          updated: formatSessionDateLabel(new Date(), state.lang),
           body: '',
         },
         ...prev.notes,
@@ -29,7 +32,9 @@ export default function NotesView() {
     if (!active) return;
     setState((prev) => ({
       ...prev,
-      notes: prev.notes.map((n) => (n.id === active.id ? { ...n, ...patch, updated: t('justNow') } : n)),
+      notes: prev.notes.map((n) =>
+        n.id === active.id ? { ...n, ...patch, updated: formatSessionDateLabel(new Date(), state.lang) } : n
+      ),
     }));
   };
 

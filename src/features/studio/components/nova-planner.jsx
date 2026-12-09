@@ -2,12 +2,24 @@ import React from 'react';
 import { useLibrary } from '@/app/providers/library-context';
 import { useUI } from '@/app/providers/ui-context';
 import { getMondayOfWeek, toIsoDate } from '@/shared/utils/dates';
+import { createId } from '@/shared/utils/helpers';
+
+const SCHEDULE_LIMIT = 4;
 
 export default function NovaPlanner({ agent: ag }) {
   const { state, setState, t, getCourse } = useLibrary();
   const { switchView, showToast } = useUI();
 
-  const pending = state.resources.filter((r) => !r.mastered).slice(0, 6);
+  const currentWeekKey = toIsoDate(getMondayOfWeek(new Date(), 0));
+  // Blocks carry no resourceId, so title is the identity available for
+  // dedupe: resources already on this week's schedule are not re-queued
+  // (repeated clicks previously flooded the week with duplicates).
+  const alreadyScheduledTitles = new Set(
+    state.schedule.filter((block) => block.weekKey === currentWeekKey).map((block) => block.title)
+  );
+  const pending = state.resources
+    .filter((r) => !r.mastered && !alreadyScheduledTitles.has(r.title))
+    .slice(0, SCHEDULE_LIMIT);
 
   return (
     <div className="max-w-[700px] w-full mx-auto flex flex-col gap-5 view-animate">
@@ -31,11 +43,11 @@ export default function NovaPlanner({ agent: ag }) {
         </div>
         <button
           type="button"
+          disabled={pending.length === 0}
           onClick={() => {
-            const wk = toIsoDate(getMondayOfWeek(new Date(), 0));
-            const newBlocks = pending.slice(0, 4).map((r, idx) => ({
-              id: 'se_auto_' + Date.now() + '_' + idx,
-              weekKey: wk,
+            const newBlocks = pending.map((r, idx) => ({
+              id: createId('se_auto'),
+              weekKey: currentWeekKey,
               courseId: r.courseId,
               title: r.title,
               dayIdx: idx % 5,

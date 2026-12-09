@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useLibrary } from '@/app/providers/library-context';
 import { useUI } from '@/app/providers/ui-context';
 import { idbPutFile } from '@/features/library/utils/file-db';
-import { detectTypeFromUrl, sanitizeUrl } from '@/shared/utils/helpers';
+import { createId, detectTypeFromUrl, sanitizeUrl } from '@/shared/utils/helpers';
 
 export default function AddResourceModal({ defaultCourseId = 'cs301' }) {
   const { state, setState, t, courseName } = useLibrary();
@@ -19,6 +19,7 @@ export default function AddResourceModal({ defaultCourseId = 'cs301' }) {
   const [tagsRaw, setTagsRaw] = useState('');
   const [notes, setNotes] = useState('');
   const [fileObj, setFileObj] = useState(null);
+  const [isSaving, setIsSaving] = useState(false);
   const titleRef = useRef(null);
 
   useEffect(() => {
@@ -37,21 +38,24 @@ export default function AddResourceModal({ defaultCourseId = 'cs301' }) {
     if (!f) return;
     setFileObj(f);
     if (!title.trim()) setTitle(f.name.replace(/\.[^.]+$/, ''));
-    if (f.name.endsWith('.pdf')) setType('pdf');
-    else if (f.name.endsWith('.pptx') || f.name.endsWith('.key')) setType('slides');
-    else if (f.name.endsWith('.mp3') || f.name.endsWith('.wav')) setType('audio');
-    else if (f.name.endsWith('.md') || f.name.endsWith('.txt')) setType('note');
+    const lowerName = f.name.toLowerCase();
+    if (lowerName.endsWith('.pdf')) setType('pdf');
+    else if (lowerName.endsWith('.pptx') || lowerName.endsWith('.key')) setType('slides');
+    else if (lowerName.endsWith('.mp3') || lowerName.endsWith('.wav')) setType('audio');
+    else if (lowerName.endsWith('.md') || lowerName.endsWith('.txt')) setType('note');
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (isSaving) return;
+    setIsSaving(true);
     const tags = tagsRaw.trim()
       ? tagsRaw
           .trim()
           .split(/\s+/)
           .map((x) => (x.startsWith('#') ? x : '#' + x))
       : [];
-    const newId = 'r_' + Date.now();
+    const newId = createId('r');
     let savedFile = false;
     if (fileObj) savedFile = await idbPutFile(newId, fileObj);
 
@@ -197,7 +201,7 @@ export default function AddResourceModal({ defaultCourseId = 'cs301' }) {
         <button type="button" onClick={closeModal} className="toolbar-pill">
           {t('cancel')}
         </button>
-        <button type="submit" className="toolbar-pill btn-primary">
+        <button type="submit" className="toolbar-pill btn-primary" disabled={isSaving}>
           {t('saveResource')}
         </button>
       </div>

@@ -26,7 +26,14 @@ describe('formatCitation', () => {
 
   test('formats BibTeX citation', () => {
     const bib = formatCitation(sampleResource, sampleCourse, 'Fall 2026', 'bibtex');
-    expect(bib).toContain('@misc{attention2026,');
+    expect(bib).toContain('@misc{attentionis2026,');
     expect(bib).toContain('title = {Attention Is All You Need}');
+  });
+
+  test('escapes BibTeX-special characters and disambiguates keys by resource id', () => {
+    const tricky = { id: 'r_abc123xyz', title: '100% {Dynamic} &_more', url: 'https://example.com/a_b' };
+    const bib = formatCitation(tricky, sampleCourse, 'Fall 2026', 'bibtex');
+    expect(bib).toContain('title = {100\\% \\{Dynamic\\} \\&\\_more}');
+    expect(bib).toContain('@misc{100dynamic2026-rabc12,');
   });
 });

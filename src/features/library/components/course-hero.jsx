@@ -9,13 +9,20 @@ export default function CourseHero({ course, totalCourseCount, masteryPct }) {
   const { switchView, openModal, setFlashcardState, showToast } = useUI();
 
   const handleExportMd = () => {
+    // Flatten newlines and escape link syntax so titles/notes cannot break
+    // the export structure or forge markdown links in other renderers.
+    const cleanInline = (value) =>
+      String(value || '')
+        .replace(/\s*\n\s*/g, ' ')
+        .replace(/([[\]])/g, '\\$1');
     const curItems = state.resources.filter((r) => r.courseId === course.id);
     const md =
-      `# ${course.code} — ${course.name}\n\n` +
+      `# ${cleanInline(course.code)} — ${cleanInline(course.name)}\n\n` +
       curItems
         .map((r) => {
           const safeUrl = sanitizeUrl(r.url);
-          return `- [${r.mastered ? 'x' : ' '}] **${r.title}** (${r.type.toUpperCase()})${safeUrl ? ` — ${safeUrl}` : ''}${r.notes ? `\n  > ${r.notes}` : ''}`;
+          const notesText = cleanInline(r.notes);
+          return `- [${r.mastered ? 'x' : ' '}] **${cleanInline(r.title)}** (${r.type.toUpperCase()})${safeUrl ? ` — ${safeUrl}` : ''}${notesText ? `\n  > ${notesText}` : ''}`;
         })
         .join('\n');
     downloadFile(`${course.code.toLowerCase().replace(/\s+/g, '_')}_resources.md`, md, 'text/markdown');

@@ -1,5 +1,11 @@
 import { describe, expect, test } from 'bun:test';
-import { sanitizeCoverUrl, sanitizeUrl } from './helpers';
+import {
+  createId,
+  deriveChecklistProgress,
+  getRemainingSeconds,
+  sanitizeCoverUrl,
+  sanitizeUrl,
+} from './helpers';
 
 describe('sanitizeUrl', () => {
   test('keeps http and https URLs', () => {
@@ -35,5 +41,28 @@ describe('sanitizeCoverUrl', () => {
     expect(sanitizeCoverUrl('data:text/html,<script>alert(1)</script>')).toBe('');
     expect(sanitizeCoverUrl('//evil.example.com/cover.jpg')).toBe('');
     expect(sanitizeCoverUrl(undefined)).toBe('');
+    expect(sanitizeCoverUrl('data:image/svg+xml,<svg onload=alert(1)>')).toBe('');
+    expect(sanitizeCoverUrl('\\\\evil.example.com\\cover.jpg')).toBe('');
+  });
+});
+
+describe('createId / deriveChecklistProgress / getRemainingSeconds', () => {
+  test('creates unique prefixed ids', () => {
+    const ids = new Set(Array.from({ length: 100 }, () => createId('r')));
+    expect(ids.size).toBe(100);
+    expect([...ids][0].startsWith('r_')).toBe(true);
+  });
+
+  test('derives progress and mastered from checklist completion', () => {
+    expect(deriveChecklistProgress([])).toEqual({ progress: 0, mastered: false });
+    expect(deriveChecklistProgress([{ done: true }, { done: false }])).toEqual({ progress: 50, mastered: false });
+    expect(deriveChecklistProgress([{ done: true }, { done: true }])).toEqual({ progress: 100, mastered: true });
+  });
+
+  test('computes wall-clock remaining seconds, clamped at zero', () => {
+    expect(getRemainingSeconds(61000, 1000)).toBe(60);
+    expect(getRemainingSeconds(1500, 1000)).toBe(1);
+    expect(getRemainingSeconds(500, 1000)).toBe(0);
+    expect(getRemainingSeconds(NaN, 1000)).toBe(0);
   });
 });

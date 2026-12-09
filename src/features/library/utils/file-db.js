@@ -12,64 +12,63 @@ export function openFileDB() {
   });
 }
 
-export async function idbPutFile(id, file) {
+// Runs one store operation and AWAITS the transaction inside the try, so
+// transaction errors are caught here (logging + false/null) instead of
+// escaping past the catch as unhandled rejections in callers. The
+// connection is always closed afterwards.
+async function runStoreOperation(mode, action, fallback) {
+  let db = null;
   try {
-    const db = await openFileDB();
-    return new Promise((res, rej) => {
-      const tx = db.transaction(IDB_STORE, 'readwrite');
-      tx.objectStore(IDB_STORE).put({
+    db = await openFileDB();
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(IDB_STORE, mode);
+      const store = tx.objectStore(IDB_STORE);
+      let result = fallback;
+      const request = action(store);
+      if (request) {
+        request.onsuccess = () => {
+          result = request.result ?? fallback;
+        };
+        request.onerror = () => reject(request.error || tx.error || new Error('IndexedDB request failed'));
+      }
+      tx.oncomplete = () => resolve(result);
+      tx.onerror = () => reject(tx.error || new Error('IndexedDB transaction failed'));
+      tx.onabort = () => reject(tx.error || new Error('IndexedDB transaction aborted'));
+    });
+  } catch (e) {
+    console.error('Studia: attached-file storage operation failed.', e);
+    return fallback;
+  } finally {
+    db?.close();
+  }
+}
+
+export async function idbPutFile(id, file) {
+  const stored = await runStoreOperation(
+    'readwrite',
+    (store) =>
+      store.put({
         id,
         name: file.name,
         type: file.type,
         size: file.size,
         blob: file,
-      });
-      tx.oncomplete = () => res(true);
-      tx.onerror = () => rej(tx.error);
-    });
-  } catch (e) {
-    return false;
-  }
+      }),
+    false
+  );
+  return stored === false ? false : true;
 }
 
 export async function idbGetFile(id) {
-  try {
-    const db = await openFileDB();
-    return new Promise((res, rej) => {
-      const tx = db.transaction(IDB_STORE, 'readonly');
-      const req = tx.objectStore(IDB_STORE).get(id);
-      req.onsuccess = () => res(req.result || null);
-      req.onerror = () => rej(req.error);
-    });
-  } catch (e) {
-    return null;
-  }
+  return runStoreOperation('readonly', (store) => store.get(id), null);
 }
 
 export async function idbDeleteFile(id) {
-  try {
-    const db = await openFileDB();
-    return new Promise((res, rej) => {
-      const tx = db.transaction(IDB_STORE, 'readwrite');
-      tx.objectStore(IDB_STORE).delete(id);
-      tx.oncomplete = () => res(true);
-      tx.onerror = () => rej(tx.error);
-    });
-  } catch (e) {
-    return false;
-  }
+  const deleted = await runStoreOperation('readwrite', (store) => store.delete(id), false);
+  return deleted === false ? false : true;
 }
 
 export async function idbClearAllFiles() {
-  try {
-    const db = await openFileDB();
-    return new Promise((res, rej) => {
-      const tx = db.transaction(IDB_STORE, 'readwrite');
-      tx.objectStore(IDB_STORE).clear();
-      tx.oncomplete = () => res(true);
-      tx.onerror = () => rej(tx.error);
-    });
-  } catch (e) {
-    return false;
-  }
+  const cleared = await runStoreOperation('readwrite', (store) => store.clear(), false);
+  return cleared === false ? false : true;
 }

@@ -1,8 +1,13 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { I18N } from '@/shared/data/i18n';
 import { STORAGE_KEY } from '@/shared/data/constants';
-import { createDefaultState, createBlankState, loadInitialState } from '@/shared/data/defaults';
-import { formatDuration } from '@/shared/utils/helpers';
+import {
+  createDefaultState,
+  createBlankState,
+  isBlankPreviewSearch,
+  loadInitialState,
+} from '@/shared/data/defaults';
+import { createId, formatDuration } from '@/shared/utils/helpers';
 import { formatSessionDateLabel, formatSessionRange, toIsoDate } from '@/shared/utils/dates';
 import { idbClearAllFiles } from '@/features/library/utils/file-db';
 
@@ -40,11 +45,22 @@ export function LibraryProvider({ children }) {
 
   const displayStudentName = state.studentName?.trim() ? state.studentName.trim() : t('studentName');
 
-  // Persist domain state to localStorage
+  // A ?blank=1 preview link must never overwrite the real saved vault:
+  // the blank state is session-only in that tab.
+  const isBlankPreviewRef = useRef(
+    typeof window !== 'undefined' && isBlankPreviewSearch(window.location.search)
+  );
+
+  // Persist domain state to localStorage. Failures (quota, private mode)
+  // are surfaced instead of silently reverting work on reload.
   useEffect(() => {
+    if (isBlankPreviewRef.current) return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch (e) {}
+    } catch (e) {
+      console.error('Studia: failed to persist library state.', e);
+      window.dispatchEvent(new CustomEvent('studia:persist-failed'));
+    }
   }, [state]);
 
   // Sync <html> lang/dir, body.dark, and mobile PWA theme-color
@@ -123,7 +139,7 @@ export function LibraryProvider({ children }) {
       }
 
       const newSession = {
-        id: 'ss_' + Date.now(),
+        id: createId('ss'),
         dateIso: toIsoDate(now),
         date: formatSessionDateLabel(now, state.lang),
         range: formatSessionRange(durationMins, now),

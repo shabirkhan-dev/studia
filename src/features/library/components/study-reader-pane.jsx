@@ -16,6 +16,9 @@ export default function StudyReaderPane() {
   const [storedFile, setStoredFile] = useState(null);
   const [blobUrl, setBlobUrl] = useState(null);
   const timerRef = useRef(null);
+  const dragCleanupRef = useRef(null);
+
+  useEffect(() => () => dragCleanupRef.current?.(), []);
 
   const resource = studyResourceId ? state.resources.find((r) => r.id === studyResourceId) : null;
 
@@ -36,7 +39,17 @@ export default function StudyReaderPane() {
         setBlobUrl(null);
         return;
       }
-      const file = await idbGetFile(resource.id);
+      let file = null;
+      try {
+        file = await idbGetFile(resource.id);
+      } catch (e) {
+        console.error('Studia: failed to load attached file for reader.', e);
+        if (!cancelled) {
+          setStoredFile(null);
+          setBlobUrl(null);
+        }
+        return;
+      }
       if (cancelled) return;
       if (file && file.blob) {
         createdUrl = URL.createObjectURL(file.blob);
@@ -64,13 +77,10 @@ export default function StudyReaderPane() {
       }
       return;
     }
+    // Pure decrement only; completion side effects live in the effect below
+    // (state updaters must be pure and can run twice under StrictMode).
     timerRef.current = setInterval(() => {
-      setSecs((prev) => {
-        if (prev > 1) return prev - 1;
-        setRunning(false);
-        showToast(t('focusComplete'));
-        return 0;
-      });
+      setSecs((prev) => (prev > 0 ? prev - 1 : 0));
     }, 1000);
     return () => {
       if (timerRef.current) {
@@ -78,7 +88,14 @@ export default function StudyReaderPane() {
         timerRef.current = null;
       }
     };
-  }, [running, showToast, t]);
+  }, [running]);
+
+  useEffect(() => {
+    if (running && secs === 0) {
+      setRunning(false);
+      showToast(t('focusComplete'));
+    }
+  }, [running, secs, showToast, t]);
 
   const handlePointerDown = (e) => {
     e.preventDefault();
@@ -87,13 +104,17 @@ export default function StudyReaderPane() {
       const w = isRtl ? ev.clientX : window.innerWidth - ev.clientX;
       setPaneWidth(Math.max(320, Math.min(window.innerWidth * 0.62, w)));
     };
-    const onUp = () => {
+    const cleanup = () => {
       setDragging(false);
       window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointerup', cleanup);
+      window.removeEventListener('pointercancel', cleanup);
+      if (dragCleanupRef.current === cleanup) dragCleanupRef.current = null;
     };
+    dragCleanupRef.current = cleanup;
     window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointerup', cleanup);
+    window.addEventListener('pointercancel', cleanup);
   };
 
   if (!resource) {
@@ -151,7 +172,10 @@ export default function StudyReaderPane() {
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
-                onClick={() => setRunning((r) => !r)}
+                onClick={() => {
+                  if (!running && secs === 0) setSecs(25 * 60);
+                  setRunning((r) => !r);
+                }}
                 className="toolbar-pill btn-primary h-[28px] text-[11.5px]"
               >
                 {running ? t('pauseSession') : t('startSession')}
@@ -230,9 +254,9 @@ export default function StudyReaderPane() {
               </span>
               <button
                 type="button"
-                onClick={() => {
-                  copyText(formatCitation(resource, c, state.term, 'apa'));
-                  showToast(t('toastCitationCopied'));
+                onClick={async () => {
+                  const copied = await copyText(formatCitation(resource, c, state.term, 'apa'));
+                  showToast(copied ? t('toastCitationCopied') : t('copyFailed'));
                 }}
                 className="text-[11px] font-heading text-[#0386fc] bg-transparent border-0 cursor-pointer"
               >

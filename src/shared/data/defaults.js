@@ -138,15 +138,37 @@ export function createBlankState() {
   };
 }
 
-export function loadInitialState() {
+/** True for the shareable blank-vault preview link (?blank=1). */
+export function isBlankPreviewSearch(search) {
   try {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('blank') === '1') return createBlankState();
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      return sanitizeLibraryState(parsed, createDefaultState()) || createDefaultState();
+    return new URLSearchParams(search ?? '').get('blank') === '1';
+  } catch (e) {
+    return false;
+  }
+}
+
+export function loadInitialState() {
+  let rawStored = null;
+  try {
+    if (isBlankPreviewSearch(window.location.search)) return createBlankState();
+    rawStored = localStorage.getItem(STORAGE_KEY);
+    if (rawStored) {
+      const parsed = JSON.parse(rawStored);
+      return (
+        sanitizeLibraryState(parsed, createDefaultState(), { trustedLocal: true }) || createDefaultState()
+      );
     }
-  } catch (e) {}
+  } catch (e) {
+    console.error('Studia: could not load saved library state, starting from demo data.', e);
+    // Keep the original payload recoverable instead of letting the next
+    // persist overwrite the only copy of a corrupt-but-maybe-fixable vault.
+    if (rawStored) {
+      try {
+        localStorage.setItem(`${STORAGE_KEY}:corrupt-backup`, rawStored);
+      } catch (backupError) {
+        console.error('Studia: could not preserve corrupt saved state.', backupError);
+      }
+    }
+  }
   return createDefaultState();
 }

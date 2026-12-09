@@ -3,18 +3,18 @@ import { useLibrary } from '@/app/providers/library-context';
 import { useUI } from '@/app/providers/ui-context';
 
 export default function MobileDock() {
-  const { state } = useLibrary();
+  const { state, t } = useLibrary();
   const { switchView, openModal } = useUI();
 
   const defaultCourseId = ['All', 'Pinned', 'Mastered'].includes(state.activeCourseId)
-    ? 'cs301'
+    ? state.courses[0]?.id || state.activeCourseId
     : state.activeCourseId;
 
   const navItems = [
-    { mode: 'course', icon: 'hgi-book-open-01' },
-    { mode: 'schedule', icon: 'hgi-calendar-03' },
-    { mode: 'analytics', icon: 'hgi-analytics-01' },
-    { mode: 'focus', icon: 'hgi-flash' },
+    { mode: 'course', icon: 'hgi-book-open-01', label: t('navLibrary') },
+    { mode: 'schedule', icon: 'hgi-calendar-03', label: t('navSchedule') },
+    { mode: 'analytics', icon: 'hgi-analytics-01', label: t('navAnalytics') },
+    { mode: 'focus', icon: 'hgi-flash', label: t('navFocus') },
   ];
 
   return (
@@ -26,6 +26,8 @@ export default function MobileDock() {
             <button
               key={item.mode}
               type="button"
+              aria-label={item.label}
+              aria-current={act ? 'page' : undefined}
               onClick={() => switchView(item.mode)}
               className="mob-nav-btn w-11 h-9 rounded-full flex items-center justify-center border-0 bg-transparent cursor-pointer"
               style={{
@@ -41,6 +43,7 @@ export default function MobileDock() {
       <button
         id="btn-mob-add"
         type="button"
+        aria-label={t('addResource')}
         onClick={() => openModal('addResource', { defaultCourseId })}
         className="w-12 h-12 rounded-full bg-[#ff6b00] hover:bg-[#e86000] text-white flex items-center justify-center border-0 shadow-xl cursor-pointer"
       >

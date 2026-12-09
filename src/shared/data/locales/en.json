@@ -279,5 +279,15 @@
   "shortcutToggleMastered": "Toggle Mastered on focused item",
   "shortcutPin": "Pin / Star focused item",
   "shortcutSheet": "Open this shortcuts sheet",
-  "undo": "Undo"
+  "undo": "Undo",
+  "close": "Close",
+  "errPersistFailed": "Could not save changes (storage full?) — export a backup from Settings soon",
+  "errFileSave": "Could not save the attached file in this browser",
+  "errFileLoad": "Could not load the attached file",
+  "errCover": "Could not apply that cover image",
+  "confirmCleanVault": "Clean the whole vault? This deletes all courses, resources, notes and attached files on this device and cannot be undone. Export a backup first if unsure.",
+  "confirmLoadDemo": "Replace your current vault with the demo library? Your current courses, resources, notes and attached files on this device will be removed. Export a backup first if unsure.",
+  "backupFilesNote": "Note: this JSON backup does not include attached PDF/slide files stored in IndexedDB — keep this device's data or re-attach files after moving browsers.",
+  "flipBackCard": "Flip back",
+  "copyFailed": "Copy failed — select the text and copy manually"
 }

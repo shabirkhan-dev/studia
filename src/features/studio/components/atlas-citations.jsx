@@ -71,10 +71,13 @@ export default function AtlasCitations({ agent: ag }) {
             </select>
             <button
               type="button"
-              onClick={() => {
-                copyText(bibText);
+              disabled={!bibText.trim()}
+              onClick={async () => {
+                const copied = await copyText(bibText);
                 showToast(
-                  t('toastCopiedBib', { format: state.citationFormat.toUpperCase() })
+                  copied
+                    ? t('toastCopiedBib', { format: state.citationFormat.toUpperCase() })
+                    : t('copyFailed')
                 );
               }}
               className="toolbar-pill btn-primary"

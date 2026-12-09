@@ -63,12 +63,11 @@ export default function StudyBlock({
     >
       <span className="cal-event-bar" aria-hidden="true" />
       {RESIZE_EDGES.map(({ edge, className }) => (
+        /* Pointer-only resize handle: no button role (it lives inside the
+           block's own button; keyboard resize is Alt+Arrow on the block). */
         <span
           key={edge}
           className={className}
-          role="button"
-          tabIndex={-1}
-          aria-label={edgeLabels[edge]}
           title={edgeLabels[edge]}
           data-resize-edge={edge}
           onPointerDown={(event) =>

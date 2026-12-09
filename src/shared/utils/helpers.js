@@ -2,23 +2,60 @@ export function formatDuration(mins) {
   return `${Math.floor(mins / 60)}h${String(mins % 60).padStart(2, '0')}m`;
 }
 
-export function copyText(text) {
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
-  } else {
-    fallbackCopy(text);
+// Resolves true only when the text actually reached the clipboard, so
+// callers never toast "copied" for a failed/denied copy.
+export async function copyText(text) {
+  if (typeof text !== 'string' || !text) return false;
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch (e) {
+    // Fall through to the legacy path below.
   }
+  return fallbackCopy(text);
 }
 
 function fallbackCopy(text) {
   const ta = document.createElement('textarea');
   ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
   document.body.appendChild(ta);
   ta.select();
+  let copied = false;
   try {
-    document.execCommand('copy');
-  } catch (e) {}
+    copied = document.execCommand('copy');
+  } catch (e) {
+    copied = false;
+  }
   document.body.removeChild(ta);
+  return copied;
+}
+
+let idCounter = 0;
+
+export function createId(prefix = 'id') {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `${prefix}_${crypto.randomUUID()}`;
+  }
+  idCounter += 1;
+  return `${prefix}_${Date.now().toString(36)}${idCounter.toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+}
+
+export function deriveChecklistProgress(checklist = []) {
+  const total = checklist.length;
+  const done = checklist.filter((item) => item?.done).length;
+  return {
+    progress: total > 0 ? Math.round((done / total) * 100) : 0,
+    mastered: total > 0 && done === total,
+  };
+}
+
+export function getRemainingSeconds(endsAtMs, nowMs = Date.now()) {
+  if (!Number.isFinite(endsAtMs) || !Number.isFinite(nowMs)) return 0;
+  return Math.max(0, Math.ceil((endsAtMs - nowMs) / 1000));
 }
 
 export function downloadFile(filename, content, mime = 'application/json') {
@@ -45,16 +82,25 @@ export function sanitizeUrl(url) {
   }
 }
 
-// Course covers render in <img src>, so allow bundled relative assets,
-// http(s) images, blob:, and data:image URLs — nothing executable.
+// Course covers render in <img src>, so allow bundled relative raster
+// assets, http(s) images, same-origin blob:, and raster data:image URLs —
+// nothing scriptable (no SVG data URLs, no foreign blob: origins).
 export function sanitizeCoverUrl(cover) {
   if (typeof cover !== 'string') return '';
   const trimmed = cover.trim();
   if (!trimmed || trimmed.length > 2500000) return '';
-  if (/^data:image\/[\w.+-]+[;,]/i.test(trimmed)) return trimmed;
-  if (/^blob:/i.test(trimmed)) return trimmed;
+  if (/^data:image\/(?:png|jpe?g|gif|webp|avif)[;,]/i.test(trimmed)) return trimmed;
+  if (/^blob:/i.test(trimmed)) {
+    try {
+      const inner = new URL(trimmed);
+      if (typeof window !== 'undefined' && inner.origin !== window.location.origin) return '';
+    } catch (e) {
+      return '';
+    }
+    return trimmed;
+  }
   if (/^https?:\/\//i.test(trimmed)) return sanitizeUrl(trimmed);
-  if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed) || trimmed.startsWith('//')) return '';
+  if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed) || trimmed.startsWith('//') || trimmed.includes('\\')) return '';
   return trimmed;
 }
 

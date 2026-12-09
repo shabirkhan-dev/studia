@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useLibrary } from '@/app/providers/library-context';
 import { useUI } from '@/app/providers/ui-context';
 import { COVER_MESA, COVER_DUNES } from '@/shared/data/defaults';
+import { createId } from '@/shared/utils/helpers';
 
 const COLOR_EVENT_MAP = {
   '#1d8cf8': 'blue',
@@ -22,7 +23,7 @@ export default function AddCourseModal() {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    const id = 'c_' + Date.now();
+    const id = createId('c');
     const newCourse = {
       id,
       name: name.trim(),

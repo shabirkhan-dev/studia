@@ -31,6 +31,11 @@ function StudiaWorkspace() {
     togglePin,
     kbdFocusIndex,
     setKbdFocusIndex,
+    activeModal,
+    inspector,
+    studyResourceId,
+    askCard,
+    openMenu,
   } = useUI();
 
   useEffect(() => {
@@ -53,21 +58,25 @@ function StudiaWorkspace() {
 
   useEffect(() => {
     const onKeyDown = (e) => {
-      const inField = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
+      const inField =
+        ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName) ||
+        Boolean(document.activeElement?.isContentEditable);
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         openModal('search');
         return;
       }
       if (e.key === 'Escape') {
-        closeModal();
-        hideInspector();
-        closeStudyPane();
-        closeAskCard();
-        closeMenu();
+        // Close only the topmost layer, not everything underneath it.
+        if (openMenu) closeMenu();
+        else if (activeModal) closeModal();
+        else if (inspector?.resourceId) hideInspector();
+        else if (studyResourceId) closeStudyPane();
+        else if (askCard?.open) closeAskCard();
         return;
       }
-      if (inField) return;
+      // Letter shortcuts must not fire behind an open modal or with modifiers.
+      if (inField || activeModal || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === '?') {
         e.preventDefault();
         openModal('shortcuts');
@@ -76,7 +85,7 @@ function StudiaWorkspace() {
       if (e.key.toLowerCase() === 'n') {
         e.preventDefault();
         const defaultCourseId = ['All', 'Pinned', 'Mastered'].includes(state.activeCourseId)
-          ? 'cs301'
+          ? state.courses[0]?.id || state.activeCourseId
           : state.activeCourseId;
         openModal('addResource', { defaultCourseId });
         return;
@@ -91,7 +100,7 @@ function StudiaWorkspace() {
           rows[nextIdx]?.scrollIntoView({ block: 'nearest' });
         } else if (e.key.toLowerCase() === 'k' || e.key === 'ArrowUp') {
           e.preventDefault();
-          const nextIdx = (kbdFocusIndex - 1 + rows.length) % rows.length;
+          const nextIdx = kbdFocusIndex <= 0 ? rows.length - 1 : kbdFocusIndex - 1;
           setKbdFocusIndex(nextIdx);
           rows[nextIdx]?.scrollIntoView({ block: 'nearest' });
         } else if (kbdFocusIndex >= 0 && rows[kbdFocusIndex]) {
@@ -128,6 +137,11 @@ function StudiaWorkspace() {
     openStudyReader,
     toggleMastered,
     togglePin,
+    activeModal,
+    inspector,
+    studyResourceId,
+    askCard,
+    openMenu,
   ]);
 
   return (

@@ -54,6 +54,8 @@ export default function FocusView() {
             <div className="mb-4">
               <select
                 value={activeCourseId}
+                disabled={focusTimer.running}
+                aria-label={t('courses')}
                 onChange={(e) => setFocusCourse(e.target.value)}
                 className="text-[12px] font-heading rounded-full px-3.5 py-1.5 border-0 outline-none cursor-pointer"
                 style={{ background: 'var(--badge-bg)', color: 'var(--text-primary)' }}

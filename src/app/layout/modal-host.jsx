@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useLibrary } from '@/app/providers/library-context';
 import { useUI } from '@/app/providers/ui-context';
 import { createDefaultState } from '@/shared/data/defaults';
@@ -21,7 +21,63 @@ export default function ModalHost() {
   const jsonInputRef = useRef(null);
   const bibInputRef = useRef(null);
   const bmInputRef = useRef(null);
+  const modalCardRef = useRef(null);
   const importTargetCourseRef = useRef('cs301');
+
+  const isModalOpen = Boolean(activeModal);
+
+  // Move focus into the dialog on open and restore it to the trigger on
+  // close, so keyboard/screen-reader users land inside the modal.
+  useEffect(() => {
+    if (!isModalOpen) return undefined;
+    const previouslyFocused = document.activeElement;
+    const frame = requestAnimationFrame(() => {
+      const card = modalCardRef.current;
+      const firstField = card?.querySelector('input:not([disabled]), select:not([disabled]), textarea:not([disabled])');
+      const firstFocusable = firstField || card?.querySelector('button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])');
+      firstFocusable?.focus({ preventScroll: true });
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      if (previouslyFocused instanceof HTMLElement) previouslyFocused.focus({ preventScroll: true });
+    };
+  }, [isModalOpen]);
+
+  const trapModalTab = (event) => {
+    if (event.key !== 'Tab') return;
+    const card = modalCardRef.current;
+    if (!card) return;
+    const focusables = [...card.querySelectorAll(
+      'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+    )].filter((el) => el.offsetParent !== null);
+    if (!focusables.length) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  };
+
+  const dialogLabel = (() => {
+    if (!activeModal) return undefined;
+    if (activeModal.type === 'studyBlock') {
+      return activeModal.payload?.block ? t('editStudyBlock') : t('newStudyBlock');
+    }
+    const labels = {
+      addResource: t('addResource'),
+      addCourse: t('newCourseTitle'),
+      examDate: t('saveExamDate'),
+      backup: t('backupTitle'),
+      search: t('searchPlaceholder'),
+      shortcuts: t('shortcutsTitle'),
+      profile: t('profileTitle'),
+    };
+    return labels[activeModal.type];
+  })();
 
   const handleJsonImport = (e) => {
     const file = e.target.files?.[0];
@@ -135,6 +191,10 @@ export default function ModalHost() {
       case 'studyBlock':
         return (
           <StudyBlockModal
+            key={
+              activeModal.payload?.block?.id ||
+              `${activeModal.payload?.weekKey}-${activeModal.payload?.defaultDayIdx}-${activeModal.payload?.defaultStart}-${activeModal.payload?.defaultEnd}`
+            }
             block={activeModal.payload?.block}
             weekKey={activeModal.payload?.weekKey}
             defaultDayIdx={activeModal.payload?.defaultDayIdx}
@@ -176,9 +236,14 @@ export default function ModalHost() {
           onClick={(e) => {
             if (e.target.id === 'modal-backdrop') closeModal();
           }}
+          onKeyDown={trapModalTab}
         >
           <div
             id="modal-card"
+            ref={modalCardRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label={dialogLabel}
             className="rounded-2xl shadow-2xl w-full max-w-[470px] overflow-hidden"
             style={{
               background: 'var(--popover-bg)',

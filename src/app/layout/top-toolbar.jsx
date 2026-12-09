@@ -7,7 +7,8 @@ import WorkspaceControls from '@/app/layout/workspace-controls';
 
 export default function TopToolbar() {
   const { state, setState, t, courseName } = useLibrary();
-  const { isMobile, switchView, navBack, navForward, toggleMenu, openModal, showToast } = useUI();
+  const { isMobile, switchView, navBack, navForward, canNavBack, canNavForward, toggleMenu, openModal, showToast } =
+    useUI();
 
   const curLangObj = LANG_OPTIONS.find((l) => l.code === state.lang) || LANG_OPTIONS[0];
   const streakDays = computeStudyStreak(state.studySessions);
@@ -32,10 +33,26 @@ export default function TopToolbar() {
       <div className="flex items-center gap-1.5 min-w-0">
         {!isMobile && <WorkspaceControls />}
 
-        <button id="btn-nav-back" type="button" onClick={navBack} className="icon-btn hide-sm" title={t('tipBack')}>
+        <button
+          id="btn-nav-back"
+          type="button"
+          onClick={navBack}
+          className="icon-btn hide-sm"
+          title={t('tipBack')}
+          aria-label={t('tipBack')}
+          disabled={!canNavBack}
+        >
           <i className="hgi hgi-stroke hgi-arrow-left-01 ico-md rtl-flip" />
         </button>
-        <button id="btn-nav-fwd" type="button" onClick={navForward} className="icon-btn hide-sm" title={t('tipForward')}>
+        <button
+          id="btn-nav-fwd"
+          type="button"
+          onClick={navForward}
+          className="icon-btn hide-sm"
+          title={t('tipForward')}
+          aria-label={t('tipForward')}
+          disabled={!canNavForward}
+        >
           <i className="hgi hgi-stroke hgi-arrow-right-01 ico-md rtl-flip" />
         </button>
 
@@ -45,6 +62,8 @@ export default function TopToolbar() {
           onClick={() => setState((prev) => ({ ...prev, sidebarCollapsed: !prev.sidebarCollapsed }))}
           className="icon-btn mx-0.5"
           title={t('tipToggleSidebar')}
+          aria-label={t('tipToggleSidebar')}
+          aria-expanded={!state.sidebarCollapsed}
         >
           <i className="hgi hgi-stroke hgi-sidebar-left ico-md rtl-flip" />
         </button>

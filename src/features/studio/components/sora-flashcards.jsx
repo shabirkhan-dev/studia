@@ -1,13 +1,29 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useLibrary } from '@/app/providers/library-context';
 import { useUI } from '@/app/providers/ui-context';
-import { getDueFlashcards } from '@/features/studio/utils/sm2';
+import { computeSM2, getDueFlashcards, normalizeSm2 } from '@/features/studio/utils/sm2';
 import EmptyState from '@/shared/components/empty-state';
 
 export default function SoraFlashcards({ agent: ag }) {
   const { state, t, getCourse, courseName } = useLibrary();
   const { flashcardState, setFlashcardState, rateResourceSM2 } = useUI();
   const [deckMode, setDeckMode] = useState('due'); // 'due' | 'all'
+  const [, setDueTick] = useState(0);
+
+  // Re-render when the next card comes due (e.g. an "Again" 1-minute card)
+  // instead of showing a stale deck until some unrelated state changes.
+  useEffect(() => {
+    const now = Date.now();
+    const upcoming = state.resources
+      .filter((r) => r.notes?.trim() && r.sm2)
+      .map((r) => normalizeSm2(r.sm2).nextReview)
+      .filter((t) => t > now)
+      .sort((a, b) => a - b);
+    if (!upcoming.length) return undefined;
+    const delay = Math.min(upcoming[0] - now, 60000);
+    const id = setTimeout(() => setDueTick((tick) => tick + 1), delay + 50);
+    return () => clearTimeout(id);
+  }, [state.resources]);
 
   const allCards = state.resources.filter((r) => r.notes && r.notes.trim().length > 0);
   const dueCards = getDueFlashcards(state.resources);
@@ -17,11 +33,18 @@ export default function SoraFlashcards({ agent: ag }) {
   const card = cards[idx];
   const c = card ? getCourse(card.courseId) : null;
 
+  // Advertised intervals must match what SM-2 will actually schedule for
+  // this card (new cards: Hard 1d / Good 1d / Easy 4d; mature: interval*ef).
+  const intervalLabel = (quality) => {
+    if (quality < 3) return '1m';
+    const interval = computeSM2(card?.sm2, quality).interval;
+    return interval <= 0 ? '1m' : `${interval}d`;
+  };
   const ratingOptions = [
-    { q: 1, time: '1m', labelKey: 'again', cls: 'toolbar-pill text-[#f23843]' },
-    { q: 3, time: '1d', labelKey: 'hard', cls: 'toolbar-pill text-[#f97316]' },
-    { q: 4, time: '3d', labelKey: 'good', cls: 'toolbar-pill btn-primary' },
-    { q: 5, time: '6d', labelKey: 'easy', cls: 'toolbar-pill text-[#10b981]' },
+    { q: 1, time: intervalLabel(1), labelKey: 'again', cls: 'toolbar-pill text-[#f23843]' },
+    { q: 3, time: intervalLabel(3), labelKey: 'hard', cls: 'toolbar-pill text-[#f97316]' },
+    { q: 4, time: intervalLabel(4), labelKey: 'good', cls: 'toolbar-pill btn-primary' },
+    { q: 5, time: intervalLabel(5), labelKey: 'easy', cls: 'toolbar-pill text-[#10b981]' },
   ];
 
   return (
@@ -110,7 +133,15 @@ export default function SoraFlashcards({ agent: ag }) {
           </div>
 
           {flashcardState.flipped ? (
-            <div className="flex flex-wrap items-center justify-center gap-2">
+            <div className="flex flex-col items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setFlashcardState((prev) => ({ ...prev, flipped: false }))}
+                className="toolbar-pill"
+              >
+                {t('flipBackCard')}
+              </button>
+              <div className="flex flex-wrap items-center justify-center gap-2">
               {ratingOptions.map((opt) => (
                 <button
                   key={opt.q}
@@ -127,6 +158,7 @@ export default function SoraFlashcards({ agent: ag }) {
                   <bdi className="num">{opt.time}</bdi> · {t(opt.labelKey)}
                 </button>
               ))}
+              </div>
             </div>
           ) : (
             <div className="flex items-center justify-center gap-2">

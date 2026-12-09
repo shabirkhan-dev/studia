@@ -61,9 +61,31 @@ export function getWeekDays(weekOffset = 0, lang = 'en', baseDate = new Date()) 
 }
 
 export function formatHour(val) {
-  const h = Math.floor(val);
-  const m = val % 1 ? '30' : '00';
-  return `${String(h).padStart(2, '0')}:${m}`;
+  if (!Number.isFinite(val)) return '08:00';
+  const totalMinutes = Math.round(val * 60);
+  const h = Math.floor(totalMinutes / 60);
+  const m = totalMinutes % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
+const ISO_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/** Strict YYYY-MM-DD validation, rejecting rollovers like 2026-02-31. */
+export function isValidIsoDate(value) {
+  if (typeof value !== 'string') return false;
+  const match = ISO_DATE_PATTERN.exec(value.trim());
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+  return (
+    parsed.getUTCFullYear() === year && parsed.getUTCMonth() === month - 1 && parsed.getUTCDate() === day
+  );
+}
+
+function utcDayNumber(year, monthIndex, day) {
+  return Date.UTC(year, monthIndex, day) / 86400000;
 }
 
 const EXAM_TEXT = {
@@ -77,10 +99,12 @@ const EXAM_TEXT = {
 
 export function formatExamCountdown(course, now = new Date(), lang = 'en') {
   const copy = EXAM_TEXT[lang] || EXAM_TEXT.en;
-  if (course?.examDate) {
-    const target = new Date(`${course.examDate}T00:00:00`);
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const diff = Math.ceil((target - today) / 86400000);
+  if (isValidIsoDate(course?.examDate)) {
+    const [year, month, day] = course.examDate.split('-').map(Number);
+    // UTC day numbers: local-midnight subtraction is off by one across a
+    // fall-back DST transition (a 25-hour day breaks elapsed/86400000).
+    const diff =
+      utcDayNumber(year, month - 1, day) - utcDayNumber(now.getFullYear(), now.getMonth(), now.getDate());
     const title = course.examTitle || (course.examLabel ? course.examLabel.split('·')[0].trim() : copy.exam);
     if (diff < 0) return `${title} · ${copy.done}`;
     if (diff === 0) return `${title} · ${copy.today}`;

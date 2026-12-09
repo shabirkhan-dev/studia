@@ -73,9 +73,14 @@ export function clampHour(value, options) {
  */
 export function moveBlock(block, target, options) {
   const { startHour, endHour } = resolveBounds(options);
-  const duration = Math.max(
-    MIN_BLOCK_HOURS,
-    snapHours((block?.end ?? startHour + 1) - (block?.start ?? startHour)),
+  // Clamp to the visible window too: a legacy oversized block must not push
+  // the start before the day begins.
+  const duration = Math.min(
+    endHour - startHour,
+    Math.max(
+      MIN_BLOCK_HOURS,
+      snapHours((block?.end ?? startHour + 1) - (block?.start ?? startHour)),
+    ),
   );
   const latestStart = endHour - duration;
   const start = Math.min(
@@ -96,23 +101,31 @@ export function moveBlock(block, target, options) {
  */
 export function resizeBlock(block, edge, hours, options) {
   const { startHour, endHour } = resolveBounds(options);
-  const currentStart = block?.start ?? startHour;
-  const currentEnd = block?.end ?? startHour + 1;
+  // Clamp the untouched edge first so an out-of-window legacy block cannot
+  // be resized into an inverted range.
+  const currentStart = clampHour(snapHours(block?.start ?? startHour), options);
+  const currentEnd = Math.max(
+    currentStart + MIN_BLOCK_HOURS,
+    clampHour(snapHours(block?.end ?? startHour + 1), options),
+  );
   const target = clampHour(snapHours(hours), options);
 
   if (edge === 'start') {
-    const start = Math.min(target, currentEnd - MIN_BLOCK_HOURS);
-    return { ...block, start: Math.max(startHour, start) };
+    const start = Math.max(startHour, Math.min(target, currentEnd - MIN_BLOCK_HOURS));
+    return { ...block, start };
   }
-  const end = Math.max(target, currentStart + MIN_BLOCK_HOURS);
-  return { ...block, end: Math.min(endHour, end) };
+  const end = Math.min(endHour, Math.max(target, currentStart + MIN_BLOCK_HOURS));
+  return { ...block, end };
 }
 
 /** Normalize a dragged range so start < end with the minimum duration. */
 export function normalizeRange(startHours, endHours, options) {
+  const { endHour } = resolveBounds(options);
   const first = clampHour(floorToSnapHours(startHours), options);
   const second = clampHour(floorToSnapHours(endHours), options);
-  const start = Math.min(first, second);
+  // A range anchored in the last bucket starts at endHour - snap, never at
+  // endHour itself (zero duration).
+  const start = Math.min(Math.min(first, second), endHour - MIN_BLOCK_HOURS);
   const naturalEnd = Math.max(first, second) + TIME_SNAP_HOURS;
   return {
     start,
@@ -141,10 +154,12 @@ export function dayIndexAtOffsetX(offsetX, columnWidthPx, options = {}) {
     columnWidthPx <= 0
   )
     return 0;
-  const fromInlineStart = options.isRtl
-    ? columnWidthPx * dayCount - offsetX
-    : offsetX;
-  return clampDayIndex(Math.floor(fromInlineStart / columnWidthPx), options);
+  // RTL: day 0 is the rightmost column, so count columns from the physical
+  // left edge and mirror the index. (Mirroring the offset then flooring
+  // misplaces exact column boundaries by one.)
+  const columnFromLeft = Math.floor(offsetX / columnWidthPx);
+  const dayIdx = options.isRtl ? dayCount - 1 - columnFromLeft : columnFromLeft;
+  return clampDayIndex(dayIdx, options);
 }
 
 export function blocksOverlap(first, second) {

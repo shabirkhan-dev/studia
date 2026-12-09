@@ -38,6 +38,9 @@ describe('calendar-layout snapping and clamping', () => {
     expect(dayIndexAtOffsetX(9999, 120)).toBe(4);
     expect(dayIndexAtOffsetX(0, 120, { isRtl: true })).toBe(4);
     expect(dayIndexAtOffsetX(599, 120, { isRtl: true })).toBe(0);
+    // Exact column boundaries map to the column physically under the pointer.
+    expect(dayIndexAtOffsetX(120, 120, { isRtl: true })).toBe(3);
+    expect(dayIndexAtOffsetX(480, 120, { isRtl: true })).toBe(0);
     expect(dayIndexAtOffsetX(100, 0)).toBe(0);
   });
 });
@@ -88,6 +91,12 @@ describe('calendar-layout move and resize', () => {
     expect(normalizeRange(10, 12)).toEqual({ start: 10, end: 12.5 });
     expect(normalizeRange(12, 10)).toEqual({ start: 10, end: 12.5 });
     expect(normalizeRange(10.4, 10.4)).toEqual({ start: 10, end: 10.5 });
+    expect(normalizeRange(19, 19)).toEqual({ start: 18.5, end: 19 });
+  });
+
+  test('clamps an oversized legacy block into the visible window on move', () => {
+    const huge = { id: 'h', dayIdx: 2, start: 2, end: 30 };
+    expect(moveBlock(huge, { dayIdx: 2, start: 12 })).toMatchObject({ start: 8, end: 19 });
   });
 
   test('detects placement changes for commit/undo decisions', () => {

@@ -32,7 +32,7 @@ export default function AnalyticsView() {
     .filter((cat) => cat.minutes > 0)
     .map((cat) => {
       const frac = totalMins > 0 ? cat.minutes / totalMins : 0;
-      const segLen = Math.max(4, frac * C - gap);
+      const segLen = Math.max(0, frac * C - gap);
       const seg = { ...cat, dashArray: `${segLen} ${C - segLen}`, dashOffset: -offset };
       offset += frac * C;
       return seg;

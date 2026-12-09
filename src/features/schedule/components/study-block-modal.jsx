@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useLibrary } from '@/app/providers/library-context';
 import { useUI } from '@/app/providers/ui-context';
 import { formatHour } from '@/shared/utils/dates';
+import { createId } from '@/shared/utils/helpers';
 
 const HOURS = [];
 for (let h = 8; h <= 18.5; h += 0.5) HOURS.push(h);
@@ -44,7 +45,19 @@ export default function StudyBlockModal({ block, weekKey, defaultDayIdx = 0, def
         ...prev,
         schedule: prev.schedule.map((ev) =>
           ev.id === block.id
-            ? { ...ev, title: title.trim() || t('addStudyBlock'), courseId: course?.id, dayIdx, start, end: safeEnd, color }
+            ? {
+                ...ev,
+                // Anchor legacy week-less blocks to the week being viewed,
+                // matching drag/keyboard commits (otherwise they resurface
+                // as if they belonged to every future current week).
+                weekKey: ev.weekKey || weekKey,
+                title: title.trim() || t('addStudyBlock'),
+                courseId: course?.id,
+                dayIdx,
+                start,
+                end: safeEnd,
+                color,
+              }
             : ev
         ),
       }));
@@ -52,7 +65,7 @@ export default function StudyBlockModal({ block, weekKey, defaultDayIdx = 0, def
       showToast(t('toastBlockUpdated'));
     } else {
       const newBlock = {
-        id: 'se_' + Date.now(),
+        id: createId('se'),
         weekKey,
         courseId: course?.id,
         title: title.trim() || t('addStudyBlock'),

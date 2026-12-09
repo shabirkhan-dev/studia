@@ -1,9 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useLibrary } from '@/app/providers/library-context';
 import { useUI } from '@/app/providers/ui-context';
 import { TYPE_META } from '@/shared/data/constants';
 import { formatCitation } from '@/features/studio/utils/citations';
-import { copyText, sanitizeUrl } from '@/shared/utils/helpers';
+import { copyText, deriveChecklistProgress, sanitizeUrl } from '@/shared/utils/helpers';
 
 export default function ResourceInspector() {
   const { state, t, getCourse, courseName, updateResource } = useLibrary();
@@ -12,6 +12,16 @@ export default function ResourceInspector() {
   const resource = inspector.resourceId
     ? state.resources.find((r) => r.id === inspector.resourceId)
     : null;
+
+  // Tags are edited as a raw draft string and committed on blur: rebuilding
+  // tags on every keystroke trims the trailing space, making a second tag
+  // impossible to type.
+  const [tagDraft, setTagDraft] = useState('');
+  const [tagDraftResourceId, setTagDraftResourceId] = useState(null);
+  if (resource && tagDraftResourceId !== resource.id) {
+    setTagDraftResourceId(resource.id);
+    setTagDraft((resource.tags || []).join(' '));
+  }
 
   if (!resource) return null;
 
@@ -26,21 +36,31 @@ export default function ResourceInspector() {
       ? { left: `${inspector.pos.left}px`, top: `${inspector.pos.top}px` }
       : undefined;
 
+  // Every checklist mutation re-derives progress AND mastered together
+  // (functional update, so rapid toggles cannot go stale).
+  const updateChecklist = (mutate) => {
+    updateResource(resource.id, (r) => {
+      const nextList = mutate(r.checklist || []);
+      return { ...r, checklist: nextList, ...deriveChecklistProgress(nextList) };
+    });
+  };
+
   const handleToggleChecklist = (idx, checked) => {
-    const nextList = checklist.map((it, i) => (i === idx ? { ...it, done: checked } : it));
-    const done = nextList.filter((x) => x.done).length;
-    const nextProg = nextList.length ? Math.round((done / nextList.length) * 100) : prog;
-    updateResource(resource.id, { checklist: nextList, progress: nextProg });
+    updateChecklist((list) => list.map((it, i) => (i === idx ? { ...it, done: checked } : it)));
   };
 
   const handleRemoveChecklist = (idx) => {
-    const nextList = checklist.filter((_, i) => i !== idx);
-    updateResource(resource.id, { checklist: nextList });
+    updateChecklist((list) => list.filter((_, i) => i !== idx));
   };
 
   const handleAddChecklistStep = () => {
-    const nextList = [...checklist, { text: `Review section ${checklist.length + 1}`, done: false }];
-    updateResource(resource.id, { checklist: nextList });
+    updateChecklist((list) => [...list, { text: `Review section ${list.length + 1}`, done: false }]);
+  };
+
+  const commitTagDraft = () => {
+    const raw = tagDraft.trim();
+    const tags = raw ? raw.split(/\s+/).map((x) => (x.startsWith('#') ? x : '#' + x)) : [];
+    updateResource(resource.id, { tags });
   };
 
   return (
@@ -178,11 +198,11 @@ export default function ResourceInspector() {
         <input
           type="text"
           dir="ltr"
-          value={(resource.tags || []).join(' ')}
-          onChange={(e) => {
-            const raw = e.target.value.trim();
-            const tags = raw ? raw.split(/\s+/).map((x) => (x.startsWith('#') ? x : '#' + x)) : [];
-            updateResource(resource.id, { tags });
+          value={tagDraft}
+          onChange={(e) => setTagDraft(e.target.value)}
+          onBlur={commitTagDraft}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') e.currentTarget.blur();
           }}
           className="w-28 text-[11.5px] rounded-md px-2 py-0.5 border-0 outline-none"
           style={{ background: 'var(--badge-bg)', color: 'var(--text-primary)' }}
@@ -261,9 +281,9 @@ export default function ResourceInspector() {
         <div className="flex items-center gap-1.5">
           <button
             type="button"
-            onClick={() => {
-              copyText(formatCitation(resource, course, state.term, 'apa'));
-              showToast(t('toastCitationCopied'));
+            onClick={async () => {
+              const copied = await copyText(formatCitation(resource, course, state.term, 'apa'));
+              showToast(copied ? t('toastCitationCopied') : t('copyFailed'));
             }}
             className="inline-flex items-center gap-1 text-[11px] font-heading px-2.5 py-1 rounded-md border-0 cursor-pointer"
             style={{ background: 'var(--badge-bg)', color: 'var(--text-primary)' }}

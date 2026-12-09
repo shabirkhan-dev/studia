@@ -36,30 +36,38 @@ export default function ScheduleView() {
   const [moveGhost, setMoveGhost] = useState(null);
   const [isDragActive, setIsDragActive] = useState(false);
   const [createPreview, setCreatePreview] = useState(null);
-  const [nowHour, setNowHour] = useState(() =>
-    currentHourWithinCalendar(new Date()),
-  );
+  // Ticking "now" (not just the nullable hour) so the week/today highlight
+  // also rolls over correctly if the schedule stays open past midnight.
+  const [nowTick, setNowTick] = useState(() => new Date());
 
   const scrollRef = useRef(null);
   const daysRef = useRef(null);
   const todayHeadRef = useRef(null);
   const activeDragCleanupRef = useRef(null);
-  const suppressClickRef = useRef(false);
+  const suppressClickAtRef = useRef(0);
 
   const { weekKey, weekNum, monthTitle, days } = getWeekDays(
     weekOffset,
     state.lang,
+    nowTick,
   );
+  const nowHour = currentHourWithinCalendar(nowTick);
   const totalH = CALENDAR_END_HOUR - CALENDAR_START_HOUR;
 
-  // Refresh the now-line once a minute while the schedule is open.
   useEffect(() => {
-    const timer = setInterval(
-      () => setNowHour(currentHourWithinCalendar(new Date())),
-      60000,
-    );
+    const timer = setInterval(() => setNowTick(new Date()), 60000);
     return () => clearInterval(timer);
   }, []);
+
+  function suppressNextClick() {
+    suppressClickAtRef.current = Date.now();
+  }
+
+  function consumeSuppressedClick() {
+    const isFresh = Date.now() - suppressClickAtRef.current < 750;
+    suppressClickAtRef.current = 0;
+    return isFresh;
+  }
 
   // Never leave window listeners behind if the view unmounts mid-drag.
   useEffect(() => () => activeDragCleanupRef.current?.(), []);
@@ -122,11 +130,13 @@ export default function ScheduleView() {
     if (clientY < rect.top + AUTO_SCROLL_EDGE_PX) deltaY = -AUTO_SCROLL_STEP_PX;
     if (clientY > rect.bottom - AUTO_SCROLL_EDGE_PX)
       deltaY = AUTO_SCROLL_STEP_PX;
-    // Later days live to the right in LTR and to the left in RTL.
+    // Physical edges: increasing scrollLeft always moves the viewport
+    // physically right in modern browsers (RTL or not), so holding the
+    // pointer at the right edge must scroll right, and vice versa.
     if (clientX > rect.right - AUTO_SCROLL_EDGE_PX)
-      deltaX = (isRtl ? -1 : 1) * AUTO_SCROLL_STEP_PX;
+      deltaX = AUTO_SCROLL_STEP_PX;
     if (clientX < rect.left + AUTO_SCROLL_EDGE_PX)
-      deltaX = (isRtl ? 1 : -1) * AUTO_SCROLL_STEP_PX;
+      deltaX = -AUTO_SCROLL_STEP_PX;
     if (deltaX === 0 && deltaY === 0) return false;
     scroller.scrollLeft += deltaX;
     scroller.scrollTop += deltaY;
@@ -189,10 +199,12 @@ export default function ScheduleView() {
 
   // Runs move/end callbacks on window listeners so a drag keeps working
   // when the pointer leaves the block (or the grid). Returns the cleanup.
-  function beginWindowDrag(onPointerMove, onDragEnd) {
+  function beginWindowDrag(onPointerMove, onDragEnd, pointerId) {
     activeDragCleanupRef.current?.();
     const handleMove = (event) => onPointerMove(event);
     const handleEnd = (event) => {
+      // A second tracker's release must not end/commit the first drag.
+      if (pointerId != null && event.pointerId !== pointerId) return;
       cleanup();
       onDragEnd(event);
     };
@@ -210,6 +222,7 @@ export default function ScheduleView() {
   }
 
   function handleBlockPointerDown(event, block, mode, fromGrip) {
+    if (activeDragCleanupRef.current) return;
     if (event.pointerType === 'mouse' && event.button !== 0) return;
     // On touch, the block body must stay scrollable: a plain touch there is
     // a tap (edit) or a scroll. Touch drags start from the grip or edges,
@@ -285,6 +298,9 @@ export default function ScheduleView() {
           start: next.start,
           end: next.end,
         });
+      } else {
+        // Pointer returned to the original placement: drop the stale preview.
+        setDragPreview(null);
       }
     };
 
@@ -313,13 +329,15 @@ export default function ScheduleView() {
         setMoveGhost(null);
         setDragPreview(null);
         if (!drag.activated || endEvent.type === 'pointercancel') return;
-        suppressClickRef.current = true;
+        suppressNextClick();
         commitBlockChange(drag.original, drag.next);
       },
+      drag.pointerId,
     );
   }
 
   function handleDayPointerDown(event, dayIdx) {
+    if (activeDragCleanupRef.current) return;
     // Drag-to-create is a mouse/pen gesture; touch keeps tap-to-create so
     // scrolling the grid with a finger never spawns a block by accident.
     if (
@@ -371,7 +389,7 @@ export default function ScheduleView() {
         setCreatePreview(null);
         if (!drag.activated || endEvent.type === 'pointercancel' || !drag.range)
           return;
-        suppressClickRef.current = true;
+        suppressNextClick();
         openModal('studyBlock', {
           weekKey,
           defaultDayIdx: dayIdx,
@@ -379,14 +397,12 @@ export default function ScheduleView() {
           defaultEnd: drag.range.end,
         });
       },
+      drag.pointerId,
     );
   }
 
   function handleBlockActivate(block) {
-    if (suppressClickRef.current) {
-      suppressClickRef.current = false;
-      return;
-    }
+    if (consumeSuppressedClick()) return;
     openModal('studyBlock', { block, weekKey });
   }
 
@@ -422,10 +438,7 @@ export default function ScheduleView() {
   }
 
   function openCreateModal(dayIdx, start) {
-    if (suppressClickRef.current) {
-      suppressClickRef.current = false;
-      return;
-    }
+    if (consumeSuppressedClick()) return;
     openModal('studyBlock', {
       weekKey,
       defaultDayIdx: dayIdx,

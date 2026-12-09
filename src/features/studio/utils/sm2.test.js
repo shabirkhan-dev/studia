@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { computeSM2, getDueFlashcards } from './sm2';
+import { computeSM2, getDueFlashcards, normalizeSm2 } from './sm2';
 
 describe('SM-2 spaced repetition', () => {
   test('filters resources with non-empty notes that are due now', () => {
@@ -29,5 +29,26 @@ describe('SM-2 spaced repetition', () => {
     const firstEasy = computeSM2(undefined, 5);
     expect(firstEasy.reps).toBe(1);
     expect(firstEasy.interval).toBe(4);
+  });
+
+  test('recovers legacy alias shape (ease/repetitions/dueDate) without NaN', () => {
+    const legacy = { ease: 2.6, interval: 5, repetitions: 2, dueDate: '2026-12-10T00:00:00.000Z' };
+    const normalized = normalizeSm2(legacy);
+    expect(normalized.reps).toBe(2);
+    expect(normalized.ef).toBeCloseTo(2.6);
+    expect(normalized.interval).toBe(5);
+    expect(normalized.nextReview).toBe(Date.parse('2026-12-10T00:00:00.000Z'));
+
+    const advanced = computeSM2(legacy, 4);
+    expect(Number.isFinite(advanced.interval)).toBe(true);
+    expect(Number.isFinite(advanced.ef)).toBe(true);
+    expect(Number.isFinite(advanced.nextReview)).toBe(true);
+    expect(advanced.reps).toBe(3);
+  });
+
+  test('normalizes missing/garbage SM-2 state to finite defaults', () => {
+    expect(normalizeSm2(undefined)).toEqual({ reps: 0, interval: 0, ef: 2.5, nextReview: 0 });
+    expect(normalizeSm2({ reps: 'x', ef: 0.5, interval: -3, nextReview: 'soon' }).ef).toBe(1.3);
+    expect(normalizeSm2({ reps: 'x' }).reps).toBe(0);
   });
 });

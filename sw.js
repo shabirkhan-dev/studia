@@ -1,4 +1,6 @@
-const CACHE_NAME = 'studia-pwa-v1';
+// Bump this version whenever the app shell or caching rules change so
+// installed PWAs drop stale caches on activate.
+const CACHE_NAME = 'studia-pwa-v2';
 const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', (event) => {
@@ -24,13 +26,33 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
 
-  // Navigation requests: network-first with offline index.html fallback
+  // Manifest must be network-first or unhashed-shell updates lag a deploy
+  // behind (and its URL is the one place browsers revalidate eagerly).
+  if (url.pathname.endsWith('manifest.webmanifest')) {
+    event.respondWith(
+      fetch(request)
+        .then((res) => {
+          if (res.ok) {
+            const clone = res.clone();
+            event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put(request, clone)));
+          }
+          return res;
+        })
+        .catch(() => caches.match(request))
+    );
+    return;
+  }
+
+  // Navigation requests: network-first with offline index.html fallback.
+  // Only successful responses may overwrite the offline shell.
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
         .then((res) => {
-          const clone = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', clone));
+          if (res.ok) {
+            const clone = res.clone();
+            event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', clone)));
+          }
           return res;
         })
         .catch(() => caches.match('./index.html'))
@@ -45,7 +67,7 @@ self.addEventListener('fetch', (event) => {
         .then((networkRes) => {
           if (networkRes && (networkRes.status === 200 || networkRes.type === 'opaque')) {
             const clone = networkRes.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+            event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put(request, clone)));
           }
           return networkRes;
         })

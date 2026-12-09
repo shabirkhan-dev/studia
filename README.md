@@ -8,7 +8,27 @@
 [![Vite 5](https://img.shields.io/badge/Vite-5-646cff?logo=vite&logoColor=white)](https://vite.dev)
 [![Bun](https://img.shields.io/badge/Bun-1.4-f9f1e1?logo=bun&logoColor=black)](https://bun.sh)
 
-**Live demo:** https://shabirkhan-dev.github.io/studia/
+**Live demo:** https://studia.rabtx.dev/
+
+## Screenshots
+
+![Studia library with courses and resources](docs/screenshots/library.jpg)
+_Library — courses, resources, tags, progress and checklists._
+
+![Studia weekly schedule calendar](docs/screenshots/schedule.jpg)
+_Weekly schedule — drag to move, edges to resize, tap/click to create and edit._
+
+![Studia study analytics](docs/screenshots/analytics.jpg)
+_Analytics — mastery, total study time per course, and session history._
+
+![Studia focus timer](docs/screenshots/focus.jpg)
+_Focus timer — timed sprints logged straight into your analytics._
+
+| Mobile library | Mobile schedule |
+| --- | --- |
+| ![Studia library on mobile](docs/screenshots/mobile-library.jpg) | ![Studia schedule on mobile](docs/screenshots/mobile-schedule.jpg) |
+
+_Touch-first on phones: grip-drag blocks, tap to edit, dock navigation._
 
 ## What it does
 
@@ -66,7 +86,7 @@ bun run build
 # upload dist/
 ```
 
-The live demo is deployed from the `gh-pages` branch (static `dist/` output, served by GitHub Pages). Rebuild, then push the new `dist/` to that branch to update it. Switching to an Actions workflow later makes this automatic on every push to `main`.
+The live demo is deployed from the `gh-pages` branch (static `dist/` output, served by GitHub Pages at [studia.rabtx.dev](https://studia.rabtx.dev/) via the `public/CNAME` custom domain). Rebuild, then push the new `dist/` to that branch to update it. Switching to an Actions workflow later makes this automatic on every push to `main`.
 
 ## License
 

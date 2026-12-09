@@ -4,7 +4,7 @@ export function getBookmarkletCode() {
   const base =
     window.location.origin && window.location.origin !== 'null'
       ? window.location.origin + window.location.pathname
-      : 'https://your-studia-host.github.io/studia/';
+      : 'https://studia.rabtx.dev/';
   return `javascript:(function(){window.open('${base}?add_url='+encodeURIComponent(location.href)+'&add_title='+encodeURIComponent(document.title),'_blank');})();`;
 }
 

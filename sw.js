@@ -4,7 +4,7 @@ const CACHE_NAME = 'studia-pwa-v4';
 // The build injects hashed JS/CSS asset URLs at the __PRECACHE__ token
 // (see the studia-precache-sw plugin in vite.config.js) so the very first
 // visit leaves a fully offline-capable shell, not just HTML + icons.
-const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon.svg' , "./assets/index-DC1Dn25f.css", "./assets/index-CuoL9B20.js"];
+const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon.svg' , "./assets/index-DC1Dn25f.css", "./assets/index-cKC_udEU.js"];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
